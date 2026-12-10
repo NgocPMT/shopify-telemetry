@@ -1,3 +1,11 @@
+locals {
+  cloudfront_policies = {
+    caching_optimized = "658327ea-f89d-4fab-a63d-7e88639e58f6"
+    caching_disabled  = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad"
+    all_viewer        = "216adef6-5c7f-47e4-b989-5492eafa07d3"
+  }
+}
+
 data "aws_route53_zone" "primary" {
   name         = "${var.domain_name}."
   private_zone = false
@@ -159,7 +167,7 @@ resource "aws_cloudfront_distribution" "frontend" {
     cached_methods             = ["GET", "HEAD"]
     target_origin_id           = "s3-frontend"
     compress                   = true
-    cache_policy_id            = "658327ea-f89d-4fab-a63d-7e88639e58f6" # Managed-CachingOptimized  
+    cache_policy_id            = local.cloudfront_policies.caching_optimized
     response_headers_policy_id = aws_cloudfront_response_headers_policy.security.id
     viewer_protocol_policy     = "redirect-to-https"
 
@@ -175,8 +183,8 @@ resource "aws_cloudfront_distribution" "frontend" {
     cached_methods           = ["GET", "HEAD"]
     target_origin_id         = "ec2-backend"
     compress                 = true
-    cache_policy_id          = "4135ea2d-6df8-44a3-9df3-4b5a84be39ad" # Managed-CachingDisabled
-    origin_request_policy_id = "216adef6-5c7f-47e4-b989-5492eafa07d3" # Managed-AllViewer
+    cache_policy_id          = local.cloudfront_policies.caching_disabled
+    origin_request_policy_id = local.cloudfront_policies.all_viewer
     viewer_protocol_policy   = "redirect-to-https"
   }
 
@@ -194,7 +202,7 @@ resource "aws_cloudfront_distribution" "frontend" {
   }
 
   tags = {
-    Name = "shopify-telemetry"
+    Name = var.project_name
   }
 }
 

@@ -1,22 +1,22 @@
 locals {
   public_subnets = {
-    a = { az = "${var.aws_region}a", cidr = "10.0.1.0/24" }
-    b = { az = "${var.aws_region}b", cidr = "10.0.2.0/24" }
+    a = { az = "${var.aws_region}a", cidr = cidrsubnet(var.vpc_cidr, 8, 1) }
+    b = { az = "${var.aws_region}b", cidr = cidrsubnet(var.vpc_cidr, 8, 2) }
   }
 
   private_subnets = {
-    a = { az = "${var.aws_region}a", cidr = "10.0.10.0/24" }
-    b = { az = "${var.aws_region}b", cidr = "10.0.11.0/24" }
+    a = { az = "${var.aws_region}a", cidr = cidrsubnet(var.vpc_cidr, 8, 10) }
+    b = { az = "${var.aws_region}b", cidr = cidrsubnet(var.vpc_cidr, 8, 11) }
   }
 }
 
 resource "aws_vpc" "main" {
-  cidr_block           = "10.0.0.0/16"
+  cidr_block           = var.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
 
   tags = {
-    Name = "shopify-telemetry-vpc"
+    Name = "${var.project_name}-vpc"
   }
 }
 
@@ -24,7 +24,7 @@ resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
 
   tags = {
-    Name = "shopify-telemetry-igw"
+    Name = "${var.project_name}-igw"
   }
 }
 
@@ -37,7 +37,7 @@ resource "aws_subnet" "public" {
   map_public_ip_on_launch = true
 
   tags = {
-    Name = "shopify-telemetry-public-${each.key}"
+    Name = "${var.project_name}-public-${each.key}"
   }
 }
 
@@ -49,7 +49,7 @@ resource "aws_subnet" "private" {
   cidr_block        = each.value.cidr
 
   tags = {
-    Name = "shopify-telemetry-private-${each.key}"
+    Name = "${var.project_name}-private-${each.key}"
   }
 }
 
@@ -57,7 +57,7 @@ resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
 
   tags = {
-    Name = "shopify-telemetry-public-rt"
+    Name = "${var.project_name}-public-rt"
   }
 }
 

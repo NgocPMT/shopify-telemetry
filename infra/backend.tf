@@ -5,7 +5,7 @@ data "aws_ec2_managed_prefix_list" "cloudfront" {
 # --- Security Group ---
 
 resource "aws_security_group" "backend" {
-  name        = "shopify-telemetry-backend-sg"
+  name        = "${var.project_name}-backend-sg"
   description = "Allow HTTP/HTTPS traffic"
   vpc_id      = aws_vpc.main.id
 }
@@ -40,7 +40,7 @@ data "aws_iam_policy_document" "ec2_assume_role" {
 }
 
 resource "aws_iam_role" "ec2_backend" {
-  name               = "shopify-telemetry-ec2-role"
+  name               = "${var.project_name}-ec2-role"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume_role.json
 }
 
@@ -55,26 +55,26 @@ resource "aws_iam_role_policy_attachment" "ecr_pull" {
 }
 
 resource "aws_iam_instance_profile" "ec2_backend" {
-  name = "shopify-telemetry-ec2-role"
+  name = "${var.project_name}-ec2-role"
   role = aws_iam_role.ec2_backend.name
 }
 
 # --- EC2 Instance & Elastic IP ---
 
 resource "aws_instance" "backend" {
-  ami                    = "ami-031c1a23348f213ed"
-  instance_type          = "t4g.small"
+  ami                    = var.backend_ami_id
+  instance_type          = var.backend_instance_type
   subnet_id              = aws_subnet.public["a"].id
   vpc_security_group_ids = [aws_security_group.backend.id]
   iam_instance_profile   = aws_iam_instance_profile.ec2_backend.name
 
   root_block_device {
-    volume_size = 20
+    volume_size = var.backend_root_volume_size
     volume_type = "gp3"
   }
 
   tags = {
-    Name = "shopify-telemetry-backend"
+    Name = "${var.project_name}-backend"
   }
 
   lifecycle {

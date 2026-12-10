@@ -1,4 +1,4 @@
 resource "aws_ecr_repository" "backend" {
-  name                 = "shopify-telemetry-backend"
+  name                 = "${var.project_name}-backend"
   image_tag_mutability = "IMMUTABLE"
 }
