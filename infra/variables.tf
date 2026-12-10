@@ -43,3 +43,9 @@ variable "backend_root_volume_size" {
   default     = 20
   description = "Root EBS volume size (GiB) for the backend EC2 instance"
 }
+
+variable "backend_ssh_public_key" {
+  type        = string
+  default     = null
+  description = "Optional SSH public key for the backend EC2 instance"
+}
