@@ -35,9 +35,18 @@ jobs:
       - uses: ./.github/actions/backend-setup
       - uses: ./.github/actions/backend-typecheck
 
+  build:
+    name: Backend Build
+    needs: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/backend-setup
+      - uses: ./.github/actions/backend-build
+
   unit-tests:
     name: Backend Unit Tests
-    needs: typecheck
+    needs: build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

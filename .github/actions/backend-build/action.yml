@@ -1,0 +1,9 @@
+name: Backend Build
+description: Build the backend application
+runs:
+  using: composite
+  steps:
+    - name: Build backend
+      shell: bash
+      working-directory: backend
+      run: pnpm build
