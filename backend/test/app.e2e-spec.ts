@@ -16,11 +16,19 @@ describe('AppController (e2e)', () => {
     await app.init();
   });
 
-  it('/ (GET)', () => {
+  it('/health (GET) returns 200 with ok status', () => {
     return request(app.getHttpServer())
-      .get('/')
+      .get('/health')
       .expect(200)
-      .expect('Hello World!');
+      .expect({ status: 'ok' });
+  });
+
+  it('/ (GET) returns 404 after removing getHello', () => {
+    return request(app.getHttpServer()).get('/').expect(404);
+  });
+
+  it('/health (POST) returns 404', () => {
+    return request(app.getHttpServer()).post('/health').expect(404);
   });
 
   afterEach(async () => {
