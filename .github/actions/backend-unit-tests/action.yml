@@ -1,0 +1,9 @@
+name: Backend Unit Tests
+description: Run backend unit test suite
+runs:
+  using: composite
+  steps:
+    - name: Run unit tests
+      shell: bash
+      working-directory: backend
+      run: pnpm test
