@@ -6,10 +6,11 @@
 
 Before requesting review, please confirm you've done the following:
 
-- [ ] I've successfully run linting (`npm run lint`) with zero errors and zero warnings.
-- [ ] I've successfully run TypeScript type checking (`npm run typecheck`) with zero errors.
-- [ ] I've successfully verified the build (`npm run build`) and the project compiles cleanly.
-- [ ] I've successfully run all unit tests and integration tests (`npm test`, `npm run test:integration`) and all tests pass.
+- [ ] I've successfully run linting (`pnpm lint`) with zero errors and zero warnings.
+- [ ] I've successfully run formatting check (`pnpm format:check`) with zero issues.
+- [ ] I've successfully run TypeScript type checking (`pnpm typecheck`) with zero errors.
+- [ ] I've successfully verified the build (`pnpm build`) and the project compiles cleanly.
+- [ ] I've successfully run all unit tests and integration tests (`pnpm test`, `pnpm test:integration`) and all tests pass.
 
 ## Additional Context
 
