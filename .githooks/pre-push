@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ZERO_SHA="0000000000000000000000000000000000000000"
+has_non_delete_ref=false
+
+while read -r _local_ref local_sha _remote_ref _remote_sha; do
+  if [ "$local_sha" != "$ZERO_SHA" ]; then
+    has_non_delete_ref=true
+    break
+  fi
+done
+
+if [ "$has_non_delete_ref" = false ]; then
+  exit 0
+fi
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT/backend"
+
+echo "[pre-push] Running lint..."
+pnpm lint
+
+echo "[pre-push] Running format check..."
+pnpm format:check
+
+echo "[pre-push] Running typecheck..."
+pnpm typecheck
+
+echo "[pre-push] Running build..."
+pnpm build
+
+echo "[pre-push] Running unit tests..."
+pnpm test
+
+echo "[pre-push] Running integration tests..."
+pnpm test:integration

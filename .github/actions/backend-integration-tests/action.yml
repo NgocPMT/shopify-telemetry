@@ -1,0 +1,9 @@
+name: Backend Integration Tests
+description: Run backend integration test suite
+runs:
+  using: composite
+  steps:
+    - name: Run integration tests
+      shell: bash
+      working-directory: backend
+      run: pnpm test:integration

@@ -1,0 +1,9 @@
+name: Backend SAST
+description: Run dependency vulnerability audit on backend packages
+runs:
+  using: composite
+  steps:
+    - name: Run pnpm audit (production dependencies)
+      shell: bash
+      working-directory: backend
+      run: pnpm audit --prod --audit-level=high

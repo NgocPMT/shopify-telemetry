@@ -1,0 +1,89 @@
+name: Backend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/actions/backend-*/**'
+      - '.github/workflows/backend-ci.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - '.github/actions/backend-*/**'
+      - '.github/workflows/backend-ci.yml'
+
+concurrency:
+  group: backend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-format:
+    name: Backend Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/backend-setup
+      - uses: ./.github/actions/backend-lint-format
+
+  typecheck:
+    name: Backend Typecheck
+    needs: lint-format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/backend-setup
+      - uses: ./.github/actions/backend-typecheck
+
+  build:
+    name: Backend Build
+    needs: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/backend-setup
+      - uses: ./.github/actions/backend-build
+
+  unit-tests:
+    name: Backend Unit Tests
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/backend-setup
+      - uses: ./.github/actions/backend-unit-tests
+
+  integration-tests:
+    name: Backend Integration Tests
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/backend-setup
+      - uses: ./.github/actions/backend-integration-tests
+
+  sast:
+    name: Backend SAST
+    needs: integration-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/backend-setup
+      - uses: ./.github/actions/backend-sast
+
+  dast:
+    name: Backend DAST
+    needs: sast
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/backend-setup
+      - uses: ./.github/actions/backend-dast
+
+  ci-succeeded:
+    name: CI Succeeded
+    needs: dast
+    runs-on: ubuntu-latest
+    steps:
+      - name: All backend CI stages passed
+        run: echo "Backend CI pipeline completed successfully."

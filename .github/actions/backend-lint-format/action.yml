@@ -1,0 +1,14 @@
+name: Backend Lint & Format
+description: Run linter and formatter checks on the backend
+runs:
+  using: composite
+  steps:
+    - name: Run linter
+      shell: bash
+      working-directory: backend
+      run: pnpm lint
+
+    - name: Check formatting
+      shell: bash
+      working-directory: backend
+      run: pnpm format:check
