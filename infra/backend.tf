@@ -61,12 +61,27 @@ resource "aws_iam_instance_profile" "ec2_backend" {
 
 # --- EC2 Instance & Elastic IP ---
 
+resource "aws_key_pair" "backend" {
+  count = var.backend_ssh_public_key != null ? 1 : 0
+
+  key_name   = "${var.project_name}-backend"
+  public_key = var.backend_ssh_public_key
+}
+
 resource "aws_instance" "backend" {
   ami                    = var.backend_ami_id
   instance_type          = var.backend_instance_type
   subnet_id              = aws_subnet.public["a"].id
   vpc_security_group_ids = [aws_security_group.backend.id]
   iam_instance_profile   = aws_iam_instance_profile.ec2_backend.name
+  key_name               = var.backend_ssh_public_key != null ? aws_key_pair.backend[0].key_name : null
+
+  user_data = <<-EOF
+    #!/usr/bin/env bash
+    set -euo pipefail
+    curl -sfL https://get.k3s.io | sh -
+    chmod 644 /etc/rancher/k3s/k3s.yaml
+  EOF
 
   root_block_device {
     volume_size = var.backend_root_volume_size
@@ -78,7 +93,7 @@ resource "aws_instance" "backend" {
   }
 
   lifecycle {
-    ignore_changes = [ami, user_data]
+    ignore_changes = [ami, user_data, key_name]
   }
 }
 
