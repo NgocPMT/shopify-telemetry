@@ -13,3 +13,33 @@ variable "domain_name" {
   default     = "emercard.id.vn"
   description = "primary web domain"
 }
+
+variable "project_name" {
+  type        = string
+  default     = "shopify-telemetry"
+  description = "Prefix used for resource names and tags"
+}
+
+variable "vpc_cidr" {
+  type        = string
+  default     = "10.0.0.0/16"
+  description = "IPv4 CIDR block for the primary VPC"
+}
+
+variable "backend_ami_id" {
+  type        = string
+  default     = "ami-031c1a23348f213ed"
+  description = "Ubuntu Server 24.04 LTS ARM64 AMI ID in ap-southeast-2"
+}
+
+variable "backend_instance_type" {
+  type        = string
+  default     = "t4g.small"
+  description = "EC2 instance type for the backend K3s node"
+}
+
+variable "backend_root_volume_size" {
+  type        = number
+  default     = 20
+  description = "Root EBS volume size (GiB) for the backend EC2 instance"
+}
