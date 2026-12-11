@@ -15,6 +15,7 @@ describe('TelemetryController (integration)', () => {
   let cacheManager: Cache;
 
   async function clearTables(): Promise<void> {
+    await database.db.deleteFrom('daily_reconciliation_reports').execute();
     await database.db.deleteFrom('webhook_events').execute();
     await database.db.deleteFrom('inventory_levels').execute();
     await database.db.deleteFrom('inventory_items').execute();
