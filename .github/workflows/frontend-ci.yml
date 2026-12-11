@@ -1,0 +1,89 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - '.github/actions/frontend-*/**'
+      - '.github/workflows/frontend-ci.yml'
+  pull_request:
+    paths:
+      - 'frontend/**'
+      - '.github/actions/frontend-*/**'
+      - '.github/workflows/frontend-ci.yml'
+
+concurrency:
+  group: frontend-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-format:
+    name: Frontend Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/frontend-setup
+      - uses: ./.github/actions/frontend-lint-format
+
+  typecheck:
+    name: Frontend Typecheck
+    needs: lint-format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/frontend-setup
+      - uses: ./.github/actions/frontend-typecheck
+
+  build:
+    name: Frontend Build
+    needs: typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/frontend-setup
+      - uses: ./.github/actions/frontend-build
+
+  unit-tests:
+    name: Frontend Unit Tests
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/frontend-setup
+      - uses: ./.github/actions/frontend-unit-tests
+
+  integration-tests:
+    name: Frontend Integration Tests
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/frontend-setup
+      - uses: ./.github/actions/frontend-integration-tests
+
+  sast:
+    name: Frontend SAST
+    needs: integration-tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/frontend-setup
+      - uses: ./.github/actions/frontend-sast
+
+  dast:
+    name: Frontend DAST
+    needs: sast
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/frontend-setup
+      - uses: ./.github/actions/frontend-dast
+
+  ci-succeeded:
+    name: CI Succeeded
+    needs: dast
+    runs-on: ubuntu-latest
+    steps:
+      - name: All frontend CI stages passed
+        run: echo "Frontend CI pipeline completed successfully."
