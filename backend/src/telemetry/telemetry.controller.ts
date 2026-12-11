@@ -9,12 +9,14 @@ import {
 import {
   DailyRevenueResponseDto,
   LowStockResponseDto,
+  PipelineHealthResponseDto,
   TelemetryOrdersResponseDto,
   TelemetrySummaryDto,
 } from './telemetry.dto.js';
 import {
   parseLowStockQuery,
   parseOrdersTelemetryQuery,
+  parsePipelineQuery,
   parseTelemetryWindowQuery,
 } from './telemetry.query.js';
 import { TelemetryService } from './telemetry.service.js';
@@ -166,5 +168,28 @@ export class TelemetryController {
   ): Promise<LowStockResponseDto> {
     const params = parseLowStockQuery({ limit, offset, threshold });
     return this.telemetryService.getLowStock(params);
+  }
+
+  @Get('pipeline')
+  @ApiOperation({
+    summary: 'Get webhook pipeline health and latest reconciliation report',
+  })
+  @ApiQuery({
+    name: 'failedLimit',
+    required: false,
+    type: Number,
+    description:
+      'Maximum recent failed webhook events to return (1-50, default 10)',
+  })
+  @ApiOkResponse({
+    description: 'Webhook and reconciliation pipeline health',
+    type: PipelineHealthResponseDto,
+  })
+  @ApiBadRequestResponse({ description: 'Invalid query parameters' })
+  async getPipeline(
+    @Query('failedLimit') failedLimit?: unknown,
+  ): Promise<PipelineHealthResponseDto> {
+    const params = parsePipelineQuery({ failedLimit });
+    return this.telemetryService.getPipeline(params);
   }
 }

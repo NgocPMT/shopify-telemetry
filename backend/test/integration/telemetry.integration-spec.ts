@@ -556,4 +556,105 @@ describe('TelemetryController (integration)', () => {
     expect(zeroThresholdRes.body.items).toHaveLength(1);
     expect(zeroThresholdRes.body.items[0].shopifyInventoryItemId).toBe('7001');
   });
+
+  it('GET /api/telemetry/pipeline returns zeroed counts when empty and caps recentFailures + latest reconciliation', async () => {
+    const emptyRes = await request(app.getHttpServer())
+      .get('/api/telemetry/pipeline')
+      .expect(200);
+
+    expect(emptyRes.body).toEqual({
+      failedLimit: 10,
+      webhookCounts: { queued: 0, processed: 0, failed: 0 },
+      recentFailures: [],
+      latestReconciliation: null,
+    });
+
+    await database.db
+      .insertInto('webhook_events')
+      .values([
+        {
+          webhook_id: 'wh-q-1',
+          topic: 'orders/create',
+          shop_domain: 'dev.myshopify.com',
+          status: 'queued',
+          received_at: new Date('2026-12-10T08:00:00.000Z'),
+        },
+        {
+          webhook_id: 'wh-p-1',
+          topic: 'orders/updated',
+          shop_domain: 'dev.myshopify.com',
+          status: 'processed',
+          received_at: new Date('2026-12-10T09:00:00.000Z'),
+        },
+        {
+          webhook_id: 'wh-f-1',
+          topic: 'orders/create',
+          shop_domain: 'dev.myshopify.com',
+          status: 'failed',
+          error_message: 'Older failure',
+          triggered_at: new Date('2026-12-10T10:00:00.000Z'),
+          received_at: new Date('2026-12-10T10:00:05.000Z'),
+        },
+        {
+          webhook_id: 'wh-f-2',
+          topic: 'refunds/create',
+          shop_domain: 'dev.myshopify.com',
+          status: 'failed',
+          error_message: 'Newest failure',
+          triggered_at: new Date('2026-12-10T11:00:00.000Z'),
+          received_at: new Date('2026-12-10T11:00:05.000Z'),
+        },
+      ])
+      .execute();
+
+    await database.db
+      .insertInto('daily_reconciliation_reports')
+      .values([
+        {
+          report_date: new Date('2026-12-09'),
+          orders_checked: 10,
+          orders_backfilled: 0,
+          gross_total_amount: '500.00',
+          net_revenue_amount: '450.00',
+          s3_report_key: 'reports/2026-12-09.json',
+          status: 'completed',
+        },
+        {
+          report_date: new Date('2026-12-10'),
+          orders_checked: 12,
+          orders_backfilled: 1,
+          gross_total_amount: '620.00',
+          net_revenue_amount: '580.00',
+          s3_report_key: 'reports/2026-12-10.json',
+          status: 'completed',
+        },
+      ])
+      .execute();
+
+    const populatedRes = await request(app.getHttpServer())
+      .get('/api/telemetry/pipeline?failedLimit=1')
+      .expect(200);
+
+    expect(populatedRes.body.failedLimit).toBe(1);
+    expect(populatedRes.body.webhookCounts).toEqual({
+      queued: 1,
+      processed: 1,
+      failed: 2,
+    });
+    expect(populatedRes.body.recentFailures).toHaveLength(1);
+    expect(populatedRes.body.recentFailures[0]).toMatchObject({
+      webhookId: 'wh-f-2',
+      topic: 'refunds/create',
+      errorMessage: 'Newest failure',
+    });
+    expect(populatedRes.body.latestReconciliation).toMatchObject({
+      reportDate: '2026-12-10',
+      ordersChecked: 12,
+      ordersBackfilled: 1,
+      grossTotalAmount: '620.00',
+      netRevenueAmount: '580.00',
+      s3ReportKey: 'reports/2026-12-10.json',
+      status: 'completed',
+    });
+  });
 });

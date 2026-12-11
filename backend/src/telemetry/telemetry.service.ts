@@ -7,12 +7,14 @@ import { DatabaseService } from '../database/database.service.js';
 import type {
   DailyRevenueResponseDto,
   LowStockResponseDto,
+  PipelineHealthResponseDto,
   TelemetryOrdersResponseDto,
   TelemetrySummaryDto,
 } from './telemetry.dto.js';
 import type {
   LowStockQuery,
   OrdersTelemetryQuery,
+  PipelineQuery,
   TelemetryWindowQuery,
 } from './telemetry.query.js';
 
@@ -80,6 +82,27 @@ interface LowStockItemRow {
   low_stock_threshold: number;
   tracked: boolean;
   shopify_updated_at: Date | null;
+}
+
+interface FailedWebhookRow {
+  id: string;
+  webhook_id: string;
+  topic: string;
+  error_message: string | null;
+  received_at: Date;
+  triggered_at: Date | null;
+}
+
+interface ReconciliationReportRow {
+  id: string;
+  report_date: string;
+  orders_checked: number;
+  orders_backfilled: number;
+  gross_total_amount: string;
+  net_revenue_amount: string;
+  s3_report_key: string | null;
+  status: string;
+  created_at: Date;
 }
 
 /** Serves cached telemetry aggregations backed by PostgreSQL. */
@@ -392,6 +415,85 @@ export class TelemetryService {
             ? row.shopify_updated_at.toISOString()
             : null,
         })),
+      };
+    });
+  }
+
+  /** Returns cached webhook queue/failure health and latest reconciliation report. */
+  async getPipeline(query: PipelineQuery): Promise<PipelineHealthResponseDto> {
+    const cacheKey = `telemetry:pipeline:failedLimit=${query.failedLimit}`;
+
+    return this.getOrSet(cacheKey, async () => {
+      const [countsResult, failuresResult, reconciliationResult] =
+        await Promise.all([
+          sql<WebhookCountsRow>`
+            SELECT
+              COUNT(*) FILTER (WHERE status = 'queued')::int AS queued,
+              COUNT(*) FILTER (WHERE status = 'processed')::int AS processed,
+              COUNT(*) FILTER (WHERE status = 'failed')::int AS failed
+            FROM webhook_events
+          `.execute(this.database.db),
+          sql<FailedWebhookRow>`
+            SELECT
+              id::text AS id,
+              webhook_id,
+              topic,
+              error_message,
+              received_at,
+              triggered_at
+            FROM webhook_events
+            WHERE status = 'failed'
+            ORDER BY received_at DESC, id DESC
+            LIMIT ${query.failedLimit}
+          `.execute(this.database.db),
+          sql<ReconciliationReportRow>`
+            SELECT
+              id::text AS id,
+              to_char(report_date, 'YYYY-MM-DD') AS report_date,
+              orders_checked,
+              orders_backfilled,
+              gross_total_amount::numeric(12,2)::text AS gross_total_amount,
+              net_revenue_amount::numeric(12,2)::text AS net_revenue_amount,
+              s3_report_key,
+              status,
+              created_at
+            FROM daily_reconciliation_reports
+            ORDER BY report_date DESC
+            LIMIT 1
+          `.execute(this.database.db),
+        ]);
+
+      const counts = countsResult.rows[0];
+      const latest = reconciliationResult.rows[0];
+
+      return {
+        failedLimit: query.failedLimit,
+        webhookCounts: {
+          queued: counts?.queued ?? 0,
+          processed: counts?.processed ?? 0,
+          failed: counts?.failed ?? 0,
+        },
+        recentFailures: failuresResult.rows.map((row) => ({
+          id: row.id,
+          webhookId: row.webhook_id,
+          topic: row.topic,
+          errorMessage: row.error_message,
+          receivedAt: row.received_at.toISOString(),
+          triggeredAt: row.triggered_at ? row.triggered_at.toISOString() : null,
+        })),
+        latestReconciliation: latest
+          ? {
+              id: latest.id,
+              reportDate: latest.report_date,
+              ordersChecked: latest.orders_checked,
+              ordersBackfilled: latest.orders_backfilled,
+              grossTotalAmount: latest.gross_total_amount,
+              netRevenueAmount: latest.net_revenue_amount,
+              s3ReportKey: latest.s3_report_key,
+              status: latest.status,
+              createdAt: latest.created_at.toISOString(),
+            }
+          : null,
       };
     });
   }

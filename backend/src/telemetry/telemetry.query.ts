@@ -18,6 +18,10 @@ export interface LowStockQuery {
   threshold: number | null;
 }
 
+export interface PipelineQuery {
+  failedLimit: number;
+}
+
 /** Parses an optional integer query parameter within [min, max]. */
 export function parseIntQuery(
   raw: unknown,
@@ -185,6 +189,20 @@ export function parseLowStockQuery(query: {
       name: 'threshold',
       min: 0,
       max: 1_000_000,
+    }),
+  };
+}
+
+/** Parses parameters for the webhook and reconciliation pipeline endpoint. */
+export function parsePipelineQuery(query: {
+  failedLimit?: unknown;
+}): PipelineQuery {
+  return {
+    failedLimit: parseIntQuery(query.failedLimit, {
+      name: 'failedLimit',
+      defaultValue: 10,
+      min: 1,
+      max: 50,
     }),
   };
 }

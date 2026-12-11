@@ -5,6 +5,7 @@ import {
   parseIntQuery,
   parseLowStockQuery,
   parseOrdersTelemetryQuery,
+  parsePipelineQuery,
   parseTelemetryWindowQuery,
 } from './telemetry.query.js';
 
@@ -147,6 +148,22 @@ describe('telemetry query parsers', () => {
         BadRequestException,
       );
       expect(() => parseLowStockQuery({ limit: '101' })).toThrow(
+        BadRequestException,
+      );
+    });
+  });
+
+  describe('parsePipelineQuery', () => {
+    it('defaults to failedLimit=10 and validates 1-50 range', () => {
+      expect(parsePipelineQuery({})).toEqual({ failedLimit: 10 });
+      expect(parsePipelineQuery({ failedLimit: '25' })).toEqual({
+        failedLimit: 25,
+      });
+
+      expect(() => parsePipelineQuery({ failedLimit: '0' })).toThrow(
+        BadRequestException,
+      );
+      expect(() => parsePipelineQuery({ failedLimit: '51' })).toThrow(
         BadRequestException,
       );
     });

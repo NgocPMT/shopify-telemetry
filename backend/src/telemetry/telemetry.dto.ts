@@ -196,3 +196,77 @@ export class LowStockResponseDto {
   @ApiProperty({ type: [LowStockItemDto] })
   items!: LowStockItemDto[];
 }
+
+export class FailedWebhookEventDto {
+  @ApiProperty({ example: '42' })
+  id!: string;
+
+  @ApiProperty({ example: 'wh-12345' })
+  webhookId!: string;
+
+  @ApiProperty({ example: 'orders/create' })
+  topic!: string;
+
+  @ApiProperty({ example: 'Upstream timeout', nullable: true, type: String })
+  errorMessage!: string | null;
+
+  @ApiProperty({ example: '2026-12-10T11:00:05.000Z' })
+  receivedAt!: string;
+
+  @ApiProperty({
+    example: '2026-12-10T11:00:00.000Z',
+    nullable: true,
+    type: String,
+  })
+  triggeredAt!: string | null;
+}
+
+export class ReconciliationReportSummaryDto {
+  @ApiProperty({ example: '7' })
+  id!: string;
+
+  @ApiProperty({ example: '2026-12-10' })
+  reportDate!: string;
+
+  @ApiProperty({ example: 12 })
+  ordersChecked!: number;
+
+  @ApiProperty({ example: 1 })
+  ordersBackfilled!: number;
+
+  @ApiProperty({ example: '620.00' })
+  grossTotalAmount!: string;
+
+  @ApiProperty({ example: '580.00' })
+  netRevenueAmount!: string;
+
+  @ApiProperty({
+    example: 'reports/2026-12-10.json',
+    nullable: true,
+    type: String,
+  })
+  s3ReportKey!: string | null;
+
+  @ApiProperty({ example: 'completed' })
+  status!: string;
+
+  @ApiProperty({ example: '2026-12-10T23:59:00.000Z' })
+  createdAt!: string;
+}
+
+export class PipelineHealthResponseDto {
+  @ApiProperty({ example: 10 })
+  failedLimit!: number;
+
+  @ApiProperty({ type: WebhookCountsDto })
+  webhookCounts!: WebhookCountsDto;
+
+  @ApiProperty({ type: [FailedWebhookEventDto] })
+  recentFailures!: FailedWebhookEventDto[];
+
+  @ApiProperty({
+    type: ReconciliationReportSummaryDto,
+    nullable: true,
+  })
+  latestReconciliation!: ReconciliationReportSummaryDto | null;
+}
