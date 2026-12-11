@@ -1,8 +1,12 @@
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import {
+  Inject,
   Injectable,
   Logger,
+  Optional,
   type OnApplicationBootstrap,
 } from '@nestjs/common';
+import type { Cache } from 'cache-manager';
 import { sql, type Insertable } from 'kysely';
 import { DatabaseService } from '../database/database.service.js';
 import type {
@@ -45,6 +49,7 @@ export class SyncService implements OnApplicationBootstrap {
   constructor(
     private readonly shopifyClient: ShopifyClientService,
     private readonly database: DatabaseService,
+    @Optional() @Inject(CACHE_MANAGER) private readonly cacheManager?: Cache,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -222,17 +227,37 @@ export class SyncService implements OnApplicationBootstrap {
     }
 
     this.inflightSync = (async () => {
-      const inventory = await this.syncInventory();
-      const orders = await this.syncOrders();
-      return {
-        ...inventory,
-        ...orders,
-      };
+      try {
+        const inventory = await this.syncInventory();
+        const orders = await this.syncOrders();
+        return {
+          ...inventory,
+          ...orders,
+        };
+      } finally {
+        await this.clearTelemetryCache();
+      }
     })().finally(() => {
       this.inflightSync = null;
     });
 
     return this.inflightSync;
+  }
+
+  private async clearTelemetryCache(): Promise<void> {
+    if (!this.cacheManager) {
+      return;
+    }
+
+    try {
+      await this.cacheManager.clear();
+    } catch (error: unknown) {
+      const message =
+        error instanceof Error ? error.message : 'Unknown cache error';
+      this.logger.warn(
+        `Failed to clear telemetry cache after sync: ${message}`,
+      );
+    }
   }
 
   private async paginateEach<TResponse, TNode>(
