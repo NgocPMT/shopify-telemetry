@@ -69,142 +69,150 @@ export class SyncService implements OnApplicationBootstrap {
       });
   }
 
-  /** Pulls all inventory items and levels from Shopify and upserts them. */
+  /** Pulls inventory items and levels page-by-page from Shopify and upserts them. */
   async syncInventory(): Promise<{
     inventoryItemsSynced: number;
     inventoryLevelsSynced: number;
   }> {
-    const nodes = await this.paginateAll(
+    let inventoryItemsSynced = 0;
+    let inventoryLevelsSynced = 0;
+
+    await this.paginateEach(
       INVENTORY_ITEMS_QUERY,
       (res: SyncInventoryItemsResponse) => res.inventoryItems,
-    );
+      async (nodes) => {
+        const items: Array<Insertable<InventoryItems>> = [];
+        const levels: Array<Insertable<InventoryLevels>> = [];
 
-    const items: Array<Insertable<InventoryItems>> = [];
-    const levels: Array<Insertable<InventoryLevels>> = [];
+        for (const node of nodes) {
+          const itemId = parseShopifyGid(node.id);
+          items.push(mapInventoryItem(node));
+          for (const levelNode of node.inventoryLevels.nodes) {
+            levels.push(mapInventoryLevel(itemId, levelNode));
+          }
+        }
 
-    for (const node of nodes) {
-      const itemId = parseShopifyGid(node.id);
-      items.push(mapInventoryItem(node));
-      for (const levelNode of node.inventoryLevels.nodes) {
-        levels.push(mapInventoryLevel(itemId, levelNode));
-      }
-    }
+        if (items.length === 0) {
+          return;
+        }
 
-    if (items.length === 0) {
-      return { inventoryItemsSynced: 0, inventoryLevelsSynced: 0 };
-    }
-
-    await this.database.db.transaction().execute(async (trx) => {
-      await trx
-        .insertInto('inventory_items')
-        .values(items)
-        .onConflict((oc) =>
-          oc.column('shopify_inventory_item_id').doUpdateSet((eb) => ({
-            sku: eb.ref('excluded.sku'),
-            product_title: eb.ref('excluded.product_title'),
-            variant_title: eb.ref('excluded.variant_title'),
-            tracked: eb.ref('excluded.tracked'),
-            requires_shipping: eb.ref('excluded.requires_shipping'),
-            shopify_updated_at: eb.ref('excluded.shopify_updated_at'),
-            updated_at: sql`NOW()`,
-          })),
-        )
-        .execute();
-
-      if (levels.length > 0) {
-        await trx
-          .insertInto('inventory_levels')
-          .values(levels)
-          .onConflict((oc) =>
-            oc
-              .columns(['shopify_inventory_item_id', 'shopify_location_id'])
-              .doUpdateSet((eb) => ({
-                location_name: eb.ref('excluded.location_name'),
-                available: eb.ref('excluded.available'),
+        await this.database.db.transaction().execute(async (trx) => {
+          await trx
+            .insertInto('inventory_items')
+            .values(items)
+            .onConflict((oc) =>
+              oc.column('shopify_inventory_item_id').doUpdateSet((eb) => ({
+                sku: eb.ref('excluded.sku'),
+                product_title: eb.ref('excluded.product_title'),
+                variant_title: eb.ref('excluded.variant_title'),
+                tracked: eb.ref('excluded.tracked'),
+                requires_shipping: eb.ref('excluded.requires_shipping'),
                 shopify_updated_at: eb.ref('excluded.shopify_updated_at'),
                 updated_at: sql`NOW()`,
               })),
-          )
-          .execute();
-      }
-    });
+            )
+            .execute();
 
-    return {
-      inventoryItemsSynced: items.length,
-      inventoryLevelsSynced: levels.length,
-    };
+          if (levels.length > 0) {
+            await trx
+              .insertInto('inventory_levels')
+              .values(levels)
+              .onConflict((oc) =>
+                oc
+                  .columns(['shopify_inventory_item_id', 'shopify_location_id'])
+                  .doUpdateSet((eb) => ({
+                    location_name: eb.ref('excluded.location_name'),
+                    available: eb.ref('excluded.available'),
+                    shopify_updated_at: eb.ref('excluded.shopify_updated_at'),
+                    updated_at: sql`NOW()`,
+                  })),
+              )
+              .execute();
+          }
+        });
+
+        inventoryItemsSynced += items.length;
+        inventoryLevelsSynced += levels.length;
+      },
+    );
+
+    return { inventoryItemsSynced, inventoryLevelsSynced };
   }
 
-  /** Pulls all orders and refunds from Shopify and upserts them. */
+  /** Pulls orders and refunds page-by-page from Shopify and upserts them. */
   async syncOrders(): Promise<{
     ordersSynced: number;
     refundsSynced: number;
   }> {
-    const nodes = await this.paginateAll(
+    let ordersSynced = 0;
+    let refundsSynced = 0;
+
+    await this.paginateEach(
       ORDERS_QUERY,
       (res: SyncOrdersResponse) => res.orders,
+      async (nodes) => {
+        const orders: Array<Insertable<Orders>> = [];
+        const refunds: Array<Insertable<Refunds>> = [];
+
+        for (const node of nodes) {
+          const orderId = parseShopifyGid(node.id);
+          orders.push(mapOrder(node));
+          for (const refundNode of node.refunds) {
+            refunds.push(mapRefund(orderId, refundNode));
+          }
+        }
+
+        if (orders.length === 0) {
+          return;
+        }
+
+        await this.database.db.transaction().execute(async (trx) => {
+          await trx
+            .insertInto('orders')
+            .values(orders)
+            .onConflict((oc) =>
+              oc.column('shopify_order_id').doUpdateSet((eb) => ({
+                order_name: eb.ref('excluded.order_name'),
+                currency: eb.ref('excluded.currency'),
+                gross_total_amount: eb.ref('excluded.gross_total_amount'),
+                current_total_amount: eb.ref('excluded.current_total_amount'),
+                paid_amount: eb.ref('excluded.paid_amount'),
+                refunded_amount: eb.ref('excluded.refunded_amount'),
+                financial_status: eb.ref('excluded.financial_status'),
+                fulfillment_status: eb.ref('excluded.fulfillment_status'),
+                cancelled_at: eb.ref('excluded.cancelled_at'),
+                is_test: eb.ref('excluded.is_test'),
+                shopify_created_at: eb.ref('excluded.shopify_created_at'),
+                shopify_updated_at: eb.ref('excluded.shopify_updated_at'),
+                updated_at: sql`NOW()`,
+              })),
+            )
+            .execute();
+
+          if (refunds.length > 0) {
+            await trx
+              .insertInto('refunds')
+              .values(refunds)
+              .onConflict((oc) =>
+                oc.column('shopify_refund_id').doUpdateSet((eb) => ({
+                  currency: eb.ref('excluded.currency'),
+                  refund_amount: eb.ref('excluded.refund_amount'),
+                  note: eb.ref('excluded.note'),
+                  restock: eb.ref('excluded.restock'),
+                  processed_at: eb.ref('excluded.processed_at'),
+                  shopify_created_at: eb.ref('excluded.shopify_created_at'),
+                })),
+              )
+              .execute();
+          }
+        });
+
+        ordersSynced += orders.length;
+        refundsSynced += refunds.length;
+      },
     );
 
-    const orders: Array<Insertable<Orders>> = [];
-    const refunds: Array<Insertable<Refunds>> = [];
-
-    for (const node of nodes) {
-      const orderId = parseShopifyGid(node.id);
-      orders.push(mapOrder(node));
-      for (const refundNode of node.refunds) {
-        refunds.push(mapRefund(orderId, refundNode));
-      }
-    }
-
-    if (orders.length === 0) {
-      return { ordersSynced: 0, refundsSynced: 0 };
-    }
-
-    await this.database.db.transaction().execute(async (trx) => {
-      await trx
-        .insertInto('orders')
-        .values(orders)
-        .onConflict((oc) =>
-          oc.column('shopify_order_id').doUpdateSet((eb) => ({
-            order_name: eb.ref('excluded.order_name'),
-            currency: eb.ref('excluded.currency'),
-            gross_total_amount: eb.ref('excluded.gross_total_amount'),
-            current_total_amount: eb.ref('excluded.current_total_amount'),
-            paid_amount: eb.ref('excluded.paid_amount'),
-            refunded_amount: eb.ref('excluded.refunded_amount'),
-            financial_status: eb.ref('excluded.financial_status'),
-            fulfillment_status: eb.ref('excluded.fulfillment_status'),
-            cancelled_at: eb.ref('excluded.cancelled_at'),
-            is_test: eb.ref('excluded.is_test'),
-            shopify_created_at: eb.ref('excluded.shopify_created_at'),
-            shopify_updated_at: eb.ref('excluded.shopify_updated_at'),
-            updated_at: sql`NOW()`,
-          })),
-        )
-        .execute();
-
-      if (refunds.length > 0) {
-        await trx
-          .insertInto('refunds')
-          .values(refunds)
-          .onConflict((oc) =>
-            oc.column('shopify_refund_id').doUpdateSet((eb) => ({
-              currency: eb.ref('excluded.currency'),
-              refund_amount: eb.ref('excluded.refund_amount'),
-              note: eb.ref('excluded.note'),
-              restock: eb.ref('excluded.restock'),
-              processed_at: eb.ref('excluded.processed_at'),
-              shopify_created_at: eb.ref('excluded.shopify_created_at'),
-            })),
-          )
-          .execute();
-      }
-    });
-
-    return {
-      ordersSynced: orders.length,
-      refundsSynced: refunds.length,
-    };
+    return { ordersSynced, refundsSynced };
   }
 
   /** Runs inventory and order syncs, coalescing concurrent callers. */
@@ -227,14 +235,14 @@ export class SyncService implements OnApplicationBootstrap {
     return this.inflightSync;
   }
 
-  private async paginateAll<TResponse, TNode>(
+  private async paginateEach<TResponse, TNode>(
     query: string,
     extractConnection: (res: TResponse) => {
       pageInfo: PageInfo;
       nodes: TNode[];
     },
-  ): Promise<TNode[]> {
-    const allNodes: TNode[] = [];
+    onPage: (nodes: TNode[]) => Promise<void>,
+  ): Promise<void> {
     let cursor: string | null = null;
 
     while (true) {
@@ -243,14 +251,12 @@ export class SyncService implements OnApplicationBootstrap {
         after: cursor,
       });
       const connection = extractConnection(response);
-      allNodes.push(...connection.nodes);
+      await onPage(connection.nodes);
 
       if (!connection.pageInfo.hasNextPage || !connection.pageInfo.endCursor) {
         break;
       }
       cursor = connection.pageInfo.endCursor;
     }
-
-    return allNodes;
   }
 }

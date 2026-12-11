@@ -105,7 +105,7 @@ describe('SyncService', () => {
       first: 50,
       after: 'cur-1',
     });
-    expect(transactionExecuteMock).toHaveBeenCalledTimes(1);
+    expect(transactionExecuteMock).toHaveBeenCalledTimes(2);
     expect(insertIntoMock).toHaveBeenCalledWith('inventory_items');
     expect(insertIntoMock).toHaveBeenCalledWith('inventory_levels');
   });
