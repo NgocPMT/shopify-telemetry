@@ -1,4 +1,4 @@
-export interface EnvConfig {
+export interface EnvConfig extends Record<string, unknown> {
   PORT: number;
   DATABASE_URL: string;
 }
@@ -40,6 +40,7 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
   }
 
   return {
+    ...config,
     DATABASE_URL: rawDatabaseUrl,
     PORT: port,
   };
