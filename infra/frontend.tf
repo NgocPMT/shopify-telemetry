@@ -83,7 +83,7 @@ resource "aws_cloudfront_response_headers_policy" "security" {
     }
 
     content_security_policy {
-      content_security_policy = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+      content_security_policy = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
       override                = true
     }
 
@@ -131,6 +131,10 @@ resource "aws_cloudfront_function" "www_redirect" {
             location: { value: 'https://${var.domain_name}' + request.uri }
           }
         };
+      }
+
+      if (request.uri !== '/' && request.uri.indexOf('.') === -1) {
+        request.uri = '/index.html';
       }
 
       return request;
