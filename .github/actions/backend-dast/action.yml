@@ -11,6 +11,8 @@ runs:
     - name: Run OWASP ZAP baseline scan against live backend
       shell: bash
       working-directory: backend
+      env:
+        DATABASE_URL: postgres://shopify:shopify@127.0.0.1:5432/shopify_telemetry?sslmode=disable
       run: |
         set -euo pipefail
         PORT=3000 node dist/main &
