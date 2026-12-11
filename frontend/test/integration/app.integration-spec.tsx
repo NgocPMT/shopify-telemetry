@@ -1,14 +1,18 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { ThemeProvider } from '@mui/material/styles';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, describe, expect, it } from 'vitest';
+import { MemoryRouter } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from '../../src/App.tsx';
+import { theme } from '../../src/theme/theme.ts';
 
-describe('App entry integration', () => {
+describe('App shell integration', () => {
   let root: Root | null = null;
   let container: HTMLDivElement | null = null;
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     await act(async () => {
       root?.unmount();
     });
@@ -17,7 +21,13 @@ describe('App entry integration', () => {
     container = null;
   });
 
-  it('mounts the application into #root and handles interactive state updates', async () => {
+  it('mounts the dashboard shell into #root and navigates across routes', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ status: 'ok' }), { status: 200 }),
+      ),
+    );
+
     container = document.createElement('div');
     container.id = 'root';
     document.body.appendChild(container);
@@ -26,22 +36,35 @@ describe('App entry integration', () => {
     await act(async () => {
       root?.render(
         <StrictMode>
-          <App />
+          <ThemeProvider theme={theme}>
+            <MemoryRouter initialEntries={['/']}>
+              <App />
+            </MemoryRouter>
+          </ThemeProvider>
         </StrictMode>,
       );
     });
 
     expect(
-      screen.getByRole('heading', { name: 'Get started' }),
+      screen.getByRole('heading', { name: 'Telemetry Overview' }),
     ).toBeInTheDocument();
 
-    const counterButton = screen.getByRole('button', { name: 'Count is 0' });
-    await act(async () => {
-      fireEvent.click(counterButton);
+    await waitFor(() => {
+      expect(screen.getByText('API: Online')).toBeInTheDocument();
     });
 
+    await act(async () => {
+      fireEvent.click(screen.getByRole('link', { name: 'Orders' }));
+    });
+    expect(screen.getByRole('heading', { name: 'Orders' })).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole('link', { name: 'Low-Stock Inventory' }),
+      );
+    });
     expect(
-      screen.getByRole('button', { name: 'Count is 1' }),
+      screen.getByRole('heading', { name: 'Low-Stock Inventory' }),
     ).toBeInTheDocument();
   });
 });

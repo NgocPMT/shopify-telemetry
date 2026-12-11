@@ -1,20 +1,58 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { ThemeProvider } from '@mui/material/styles';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App.tsx';
+import { theme } from './theme/theme.ts';
 
-describe('App', () => {
-  it('renders the starter heading and increments the counter on click', () => {
-    render(<App />);
+function renderApp(initialEntry = '/') {
+  vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+    Promise.resolve(
+      new Response(JSON.stringify({ status: 'ok' }), { status: 200 }),
+    ),
+  );
 
+  return render(
+    <ThemeProvider theme={theme}>
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <App />
+      </MemoryRouter>
+    </ThemeProvider>,
+  );
+}
+
+describe('App routing', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('renders the overview route at /', async () => {
+    renderApp('/');
     expect(
-      screen.getByRole('heading', { name: 'Get started' }),
+      screen.getByRole('heading', { name: 'Telemetry Overview' }),
     ).toBeInTheDocument();
+    expect(await screen.findByText('API: Online')).toBeInTheDocument();
+  });
 
-    const button = screen.getByRole('button', { name: 'Count is 0' });
-    fireEvent.click(button);
+  it('renders the orders route at /orders', async () => {
+    renderApp('/orders');
+    expect(screen.getByRole('heading', { name: 'Orders' })).toBeInTheDocument();
+    expect(await screen.findByText('API: Online')).toBeInTheDocument();
+  });
 
+  it('renders the low-stock route at /low-stock', async () => {
+    renderApp('/low-stock');
     expect(
-      screen.getByRole('button', { name: 'Count is 1' }),
+      screen.getByRole('heading', { name: 'Low-Stock Inventory' }),
     ).toBeInTheDocument();
+    expect(await screen.findByText('API: Online')).toBeInTheDocument();
+  });
+
+  it('redirects unknown routes back to /', async () => {
+    renderApp('/unknown-path');
+    expect(
+      screen.getByRole('heading', { name: 'Telemetry Overview' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('API: Online')).toBeInTheDocument();
   });
 });
