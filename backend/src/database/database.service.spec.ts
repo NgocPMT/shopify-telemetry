@@ -14,6 +14,7 @@ describe('validateEnv', () => {
       DATABASE_URL:
         'postgres://shopify:shopify@localhost:5432/shopify_telemetry',
       PORT: 3000,
+      TELEMETRY_CACHE_TTL_MS: 30000,
     });
   });
 
@@ -21,12 +22,40 @@ describe('validateEnv', () => {
     const result = validateEnv({
       DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/app',
       PORT: '4000',
+      TELEMETRY_CACHE_TTL_MS: '0',
     });
 
     expect(result).toEqual({
       DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/app',
       PORT: 4000,
+      TELEMETRY_CACHE_TTL_MS: 0,
     });
+  });
+
+  it('throws when TELEMETRY_CACHE_TTL_MS is negative or non-integer', () => {
+    expect(() =>
+      validateEnv({
+        DATABASE_URL:
+          'postgres://shopify:shopify@localhost:5432/shopify_telemetry',
+        TELEMETRY_CACHE_TTL_MS: '-1',
+      }),
+    ).toThrow(/TELEMETRY_CACHE_TTL_MS/);
+
+    expect(() =>
+      validateEnv({
+        DATABASE_URL:
+          'postgres://shopify:shopify@localhost:5432/shopify_telemetry',
+        TELEMETRY_CACHE_TTL_MS: '12.5',
+      }),
+    ).toThrow(/TELEMETRY_CACHE_TTL_MS/);
+
+    expect(() =>
+      validateEnv({
+        DATABASE_URL:
+          'postgres://shopify:shopify@localhost:5432/shopify_telemetry',
+        TELEMETRY_CACHE_TTL_MS: 'abc',
+      }),
+    ).toThrow(/TELEMETRY_CACHE_TTL_MS/);
   });
 
   it('preserves additional environment keys for feature modules', () => {

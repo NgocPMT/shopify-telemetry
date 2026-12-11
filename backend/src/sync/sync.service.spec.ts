@@ -1,3 +1,4 @@
+import type { Cache } from 'cache-manager';
 import { describe, expect, it, vi } from 'vitest';
 import type { DatabaseService } from '../database/database.service.js';
 import type { ShopifyClientService } from '../shopify/shopify-client.service.js';
@@ -222,5 +223,58 @@ describe('SyncService', () => {
 
     expect(a).toEqual(b);
     expect(graphqlMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('clears cache after syncAll completes and coalesces clear across concurrent callers', async () => {
+    const { dbService } = createMockDb();
+    const graphqlMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        inventoryItems: {
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [],
+        },
+      })
+      .mockResolvedValueOnce({
+        orders: {
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [],
+        },
+      });
+    const shopifyClient = {
+      graphql: graphqlMock,
+    } as unknown as ShopifyClientService;
+    const cacheManager = {
+      clear: vi.fn().mockResolvedValue(undefined),
+    } as unknown as Cache;
+
+    const service = new SyncService(shopifyClient, dbService, cacheManager);
+    await Promise.all([service.syncAll(), service.syncAll()]);
+
+    expect(cacheManager.clear).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears cache even if syncAll fails mid-run without masking the sync error', async () => {
+    const { dbService } = createMockDb();
+    const graphqlMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        inventoryItems: {
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: [],
+        },
+      })
+      .mockRejectedValueOnce(new Error('Shopify API down'));
+    const shopifyClient = {
+      graphql: graphqlMock,
+    } as unknown as ShopifyClientService;
+    const cacheManager = {
+      clear: vi.fn().mockRejectedValue(new Error('Cache clear failed')),
+    } as unknown as Cache;
+
+    const service = new SyncService(shopifyClient, dbService, cacheManager);
+
+    await expect(service.syncAll()).rejects.toThrow('Shopify API down');
+    expect(cacheManager.clear).toHaveBeenCalledTimes(1);
   });
 });
