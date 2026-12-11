@@ -3,6 +3,7 @@ import Typography from '@mui/material/Typography';
 import { Navigate, Route, Routes } from 'react-router';
 import { DashboardLayout } from './components/DashboardLayout.tsx';
 import { useDashboardFilters } from './components/dashboardFilters.ts';
+import { OverviewPage } from './pages/OverviewPage.tsx';
 
 function RouteShellSection({
   title,
@@ -29,15 +30,7 @@ export function App() {
   return (
     <Routes>
       <Route element={<DashboardLayout />}>
-        <Route
-          index
-          element={
-            <RouteShellSection
-              title="Telemetry Overview"
-              subtitle="Store revenue, order volume, and webhook pipeline health"
-            />
-          }
-        />
+        <Route index element={<OverviewPage />} />
         <Route
           path="orders"
           element={

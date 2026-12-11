@@ -5,12 +5,66 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import App from './App.tsx';
 import { theme } from './theme/theme.ts';
 
+function mockTelemetryFetch() {
+  return vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+    const url = String(input);
+    if (url.startsWith('/api/health')) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ status: 'ok' }), { status: 200 }),
+      );
+    }
+    if (url.startsWith('/api/telemetry/summary')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            days: 30,
+            includeTest: true,
+            currency: 'USD',
+            orderCount: 12,
+            cancelledOrderCount: 0,
+            grossTotalAmount: '1200.00',
+            paidAmount: '1200.00',
+            refundedAmount: '0.00',
+            netRevenueAmount: '1200.00',
+            lowStockCount: 1,
+            webhookCounts: { queued: 0, processed: 12, failed: 0 },
+          }),
+          { status: 200 },
+        ),
+      );
+    }
+    if (url.startsWith('/api/telemetry/revenue/daily')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            days: 30,
+            includeTest: true,
+            currency: 'USD',
+            series: [],
+          }),
+          { status: 200 },
+        ),
+      );
+    }
+    if (url.startsWith('/api/telemetry/pipeline')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            failedLimit: 5,
+            webhookCounts: { queued: 0, processed: 12, failed: 0 },
+            recentFailures: [],
+            latestReconciliation: null,
+          }),
+          { status: 200 },
+        ),
+      );
+    }
+    return Promise.resolve(new Response('{}', { status: 404 }));
+  });
+}
+
 function renderApp(initialEntry = '/') {
-  vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
-    Promise.resolve(
-      new Response(JSON.stringify({ status: 'ok' }), { status: 200 }),
-    ),
-  );
+  mockTelemetryFetch();
 
   return render(
     <ThemeProvider theme={theme}>
@@ -28,9 +82,7 @@ describe('App routing', () => {
 
   it('renders the overview route at /', async () => {
     renderApp('/');
-    expect(
-      screen.getByRole('heading', { name: 'Telemetry Overview' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Quick Statistics')).toBeInTheDocument();
     expect(await screen.findByText('API: Online')).toBeInTheDocument();
   });
 
@@ -50,9 +102,7 @@ describe('App routing', () => {
 
   it('redirects unknown routes back to /', async () => {
     renderApp('/unknown-path');
-    expect(
-      screen.getByRole('heading', { name: 'Telemetry Overview' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Quick Statistics')).toBeInTheDocument();
     expect(await screen.findByText('API: Online')).toBeInTheDocument();
   });
 });
