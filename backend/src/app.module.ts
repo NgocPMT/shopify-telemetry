@@ -1,9 +1,19 @@
 import { Module } from '@nestjs/common';
-import { HealthController } from './health/health.controller.js';
+import { ConfigModule } from '@nestjs/config';
+import { validateEnv } from './database/database.config.js';
+import { DatabaseModule } from './database/database.module.js';
+import { HealthModule } from './health/health.module.js';
 
 @Module({
-  imports: [],
-  controllers: [HealthController],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validate: validateEnv,
+    }),
+    DatabaseModule,
+    HealthModule,
+  ],
+  controllers: [],
   providers: [],
 })
 export class AppModule {}

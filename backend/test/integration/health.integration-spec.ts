@@ -33,6 +33,15 @@ describe('HealthController (integration)', () => {
     return request(app.getHttpServer()).post('/api/health').expect(404);
   });
 
+  it('/api/ready (GET) returns 200 when database is reachable', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/ready')
+      .expect(200);
+
+    expect(response.body.status).toBe('ok');
+    expect(response.body.details.database.status).toBe('up');
+  });
+
   afterEach(async () => {
     await app.close();
   });
