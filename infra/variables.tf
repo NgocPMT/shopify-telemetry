@@ -49,3 +49,45 @@ variable "backend_ssh_public_key" {
   default     = null
   description = "Optional SSH public key for the backend EC2 instance"
 }
+
+variable "rds_engine_version" {
+  type        = string
+  default     = "17.10"
+  description = "PostgreSQL engine version for RDS"
+}
+
+variable "rds_instance_class" {
+  type        = string
+  default     = "db.t4g.micro"
+  description = "RDS DB instance class"
+}
+
+variable "rds_allocated_storage" {
+  type        = number
+  default     = 20
+  description = "Initial allocated storage in GiB for RDS"
+}
+
+variable "rds_max_allocated_storage" {
+  type        = number
+  default     = 50
+  description = "Maximum storage autoscaling limit in GiB for RDS"
+}
+
+variable "rds_db_name" {
+  type        = string
+  default     = "shopify_telemetry"
+  description = "Initial database name created in RDS"
+}
+
+variable "rds_username" {
+  type        = string
+  default     = "shopify"
+  description = "Master username for RDS"
+}
+
+variable "rds_password" {
+  type        = string
+  sensitive   = true
+  description = "Master password for RDS"
+}
