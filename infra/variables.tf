@@ -91,3 +91,31 @@ variable "rds_password" {
   sensitive   = true
   description = "Master password for RDS"
 }
+
+variable "shopify_shop_domain" {
+  type        = string
+  description = "Shopify store domain (e.g., my-store.myshopify.com)"
+}
+
+variable "shopify_client_id" {
+  type        = string
+  description = "Shopify Dev Dashboard app client ID"
+}
+
+variable "shopify_client_secret" {
+  type        = string
+  sensitive   = true
+  description = "Shopify Dev Dashboard app client secret"
+}
+
+variable "shopify_api_version" {
+  type        = string
+  default     = "2026-10"
+  description = "Shopify Admin GraphQL API version"
+}
+
+variable "sync_secret" {
+  type        = string
+  sensitive   = true
+  description = "Shared secret for X-Sync-Secret header on /api/sync"
+}

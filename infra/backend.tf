@@ -87,9 +87,21 @@ resource "aws_instance" "backend" {
       sleep 2
     done
 
-    kubectl create secret generic backend-secrets \
-      --from-literal="DATABASE_URL=postgresql://${urlencode(var.rds_username)}:${urlencode(var.rds_password)}@${aws_db_instance.main.endpoint}/${var.rds_db_name}?sslmode=verify-full" \
-      --dry-run=client -o yaml | kubectl apply -f -
+    kubectl apply -f - <<'SECRET_EOF'
+    apiVersion: v1
+    kind: Secret
+    metadata:
+      name: backend-secrets
+      namespace: default
+    type: Opaque
+    data:
+      DATABASE_URL: ${base64encode("postgresql://${urlencode(var.rds_username)}:${urlencode(var.rds_password)}@${aws_db_instance.main.endpoint}/${var.rds_db_name}?sslmode=verify-full")}
+      SHOPIFY_SHOP_DOMAIN: ${base64encode(var.shopify_shop_domain)}
+      SHOPIFY_CLIENT_ID: ${base64encode(var.shopify_client_id)}
+      SHOPIFY_CLIENT_SECRET: ${base64encode(var.shopify_client_secret)}
+      SHOPIFY_API_VERSION: ${base64encode(var.shopify_api_version)}
+      SYNC_SECRET: ${base64encode(var.sync_secret)}
+    SECRET_EOF
   EOF
 
   root_block_device {
