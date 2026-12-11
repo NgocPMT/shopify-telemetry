@@ -30,7 +30,9 @@ describe('telemetry API client', () => {
     };
     const fetchMock = vi
       .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(new Response(JSON.stringify(payload), { status: 200 }));
+      .mockResolvedValue(
+        new Response(JSON.stringify(payload), { status: 200 }),
+      );
 
     const controller = new AbortController();
     const result = await fetchTelemetrySummary(
