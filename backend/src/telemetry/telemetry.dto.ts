@@ -79,3 +79,67 @@ export class DailyRevenueResponseDto {
   @ApiProperty({ type: [DailyRevenueBucketDto] })
   series!: DailyRevenueBucketDto[];
 }
+
+export class TelemetryOrderItemDto {
+  @ApiProperty({ example: '6123456789012' })
+  shopifyOrderId!: string;
+
+  @ApiProperty({ example: '#1001' })
+  orderName!: string;
+
+  @ApiProperty({ example: 'USD' })
+  currency!: string;
+
+  @ApiProperty({ example: '150.00' })
+  grossTotalAmount!: string;
+
+  @ApiProperty({ example: '125.00' })
+  currentTotalAmount!: string;
+
+  @ApiProperty({ example: '150.00' })
+  paidAmount!: string;
+
+  @ApiProperty({ example: '25.00' })
+  refundedAmount!: string;
+
+  @ApiProperty({ example: '125.00' })
+  netRevenueAmount!: string;
+
+  @ApiProperty({ example: 'PARTIALLY_REFUNDED' })
+  financialStatus!: string;
+
+  @ApiProperty({ example: 'FULFILLED', nullable: true, type: String })
+  fulfillmentStatus!: string | null;
+
+  @ApiProperty({ example: null, nullable: true, type: String })
+  cancelledAt!: string | null;
+
+  @ApiProperty({ example: true })
+  isTest!: boolean;
+
+  @ApiProperty({ example: '2026-12-10T10:00:00.000Z' })
+  shopifyCreatedAt!: string;
+
+  @ApiProperty({ example: '2026-12-10T10:05:00.000Z' })
+  shopifyUpdatedAt!: string;
+}
+
+export class TelemetryOrdersResponseDto {
+  @ApiProperty({ example: 20 })
+  limit!: number;
+
+  @ApiProperty({ example: 0 })
+  offset!: number;
+
+  @ApiProperty({ example: 'PAID', nullable: true, type: String })
+  financialStatus!: string | null;
+
+  @ApiProperty({ example: true })
+  includeTest!: boolean;
+
+  @ApiProperty({ example: 42 })
+  total!: number;
+
+  @ApiProperty({ type: [TelemetryOrderItemDto] })
+  items!: TelemetryOrderItemDto[];
+}

@@ -6,9 +6,13 @@ import { sql } from 'kysely';
 import { DatabaseService } from '../database/database.service.js';
 import type {
   DailyRevenueResponseDto,
+  TelemetryOrdersResponseDto,
   TelemetrySummaryDto,
 } from './telemetry.dto.js';
-import type { TelemetryWindowQuery } from './telemetry.query.js';
+import type {
+  OrdersTelemetryQuery,
+  TelemetryWindowQuery,
+} from './telemetry.query.js';
 
 const DEFAULT_CACHE_TTL_MS = 30000;
 
@@ -40,6 +44,27 @@ interface DailyRevenueRow {
   refunded_amount: string;
   net_revenue_amount: string;
   currency: string | null;
+}
+
+interface OrderFeedCountRow {
+  total: number;
+}
+
+interface OrderFeedRow {
+  shopify_order_id: string;
+  order_name: string;
+  currency: string;
+  gross_total_amount: string;
+  current_total_amount: string;
+  paid_amount: string;
+  refunded_amount: string;
+  net_revenue_amount: string;
+  financial_status: string;
+  fulfillment_status: string | null;
+  cancelled_at: Date | null;
+  is_test: boolean;
+  shopify_created_at: Date;
+  shopify_updated_at: Date;
 }
 
 /** Serves cached telemetry aggregations backed by PostgreSQL. */
@@ -211,6 +236,78 @@ export class TelemetryService {
           paidAmount: row.paid_amount,
           refundedAmount: row.refunded_amount,
           netRevenueAmount: row.net_revenue_amount,
+        })),
+      };
+    });
+  }
+
+  /** Returns cached paginated orders ordered deterministically newest-first. */
+  async getOrders(
+    query: OrdersTelemetryQuery,
+  ): Promise<TelemetryOrdersResponseDto> {
+    const cacheKey = `telemetry:orders:limit=${query.limit}:offset=${query.offset}:financialStatus=${query.financialStatus ?? 'ALL'}:includeTest=${query.includeTest}`;
+
+    return this.getOrSet(cacheKey, async () => {
+      const testFilter = query.includeTest ? sql`` : sql`AND is_test = false`;
+      const statusFilter = query.financialStatus
+        ? sql`AND financial_status = ${query.financialStatus}`
+        : sql``;
+
+      const [countResult, rowsResult] = await Promise.all([
+        sql<OrderFeedCountRow>`
+          SELECT COUNT(*)::int AS total
+          FROM orders
+          WHERE 1 = 1
+          ${testFilter}
+          ${statusFilter}
+        `.execute(this.database.db),
+        sql<OrderFeedRow>`
+          SELECT
+            shopify_order_id::text AS shopify_order_id,
+            order_name,
+            currency,
+            gross_total_amount::numeric(12,2)::text AS gross_total_amount,
+            current_total_amount::numeric(12,2)::text AS current_total_amount,
+            paid_amount::numeric(12,2)::text AS paid_amount,
+            refunded_amount::numeric(12,2)::text AS refunded_amount,
+            net_revenue_amount::numeric(12,2)::text AS net_revenue_amount,
+            financial_status,
+            fulfillment_status,
+            cancelled_at,
+            is_test,
+            shopify_created_at,
+            shopify_updated_at
+          FROM orders
+          WHERE 1 = 1
+          ${testFilter}
+          ${statusFilter}
+          ORDER BY shopify_created_at DESC, shopify_order_id DESC
+          LIMIT ${query.limit}
+          OFFSET ${query.offset}
+        `.execute(this.database.db),
+      ]);
+
+      return {
+        limit: query.limit,
+        offset: query.offset,
+        financialStatus: query.financialStatus,
+        includeTest: query.includeTest,
+        total: countResult.rows[0]?.total ?? 0,
+        items: rowsResult.rows.map((row) => ({
+          shopifyOrderId: row.shopify_order_id,
+          orderName: row.order_name,
+          currency: row.currency,
+          grossTotalAmount: row.gross_total_amount,
+          currentTotalAmount: row.current_total_amount,
+          paidAmount: row.paid_amount,
+          refundedAmount: row.refunded_amount,
+          netRevenueAmount: row.net_revenue_amount,
+          financialStatus: row.financial_status,
+          fulfillmentStatus: row.fulfillment_status,
+          cancelledAt: row.cancelled_at ? row.cancelled_at.toISOString() : null,
+          isTest: row.is_test,
+          shopifyCreatedAt: row.shopify_created_at.toISOString(),
+          shopifyUpdatedAt: row.shopify_updated_at.toISOString(),
         })),
       };
     });

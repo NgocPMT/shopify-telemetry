@@ -5,6 +5,13 @@ export interface TelemetryWindowQuery {
   includeTest: boolean;
 }
 
+export interface OrdersTelemetryQuery {
+  limit: number;
+  offset: number;
+  financialStatus: string | null;
+  includeTest: boolean;
+}
+
 /** Parses an optional integer query parameter within [min, max]. */
 export function parseIntQuery(
   raw: unknown,
@@ -74,6 +81,53 @@ export function parseTelemetryWindowQuery(query: {
       min: 1,
       max: 365,
     }),
+    includeTest: parseBooleanQuery(query.includeTest, {
+      name: 'includeTest',
+      defaultValue: true,
+    }),
+  };
+}
+
+/** Parses an optional trimmed uppercase string query parameter. */
+export function parseOptionalUpperStringQuery(
+  raw: unknown,
+  name: string,
+): string | null {
+  if (raw === undefined) {
+    return null;
+  }
+  if (typeof raw !== 'string') {
+    throw new BadRequestException(`${name} must be a string`);
+  }
+
+  const trimmed = raw.trim();
+  return trimmed === '' ? null : trimmed.toUpperCase();
+}
+
+/** Parses pagination and filter parameters for the orders feed endpoint. */
+export function parseOrdersTelemetryQuery(query: {
+  limit?: unknown;
+  offset?: unknown;
+  financialStatus?: unknown;
+  includeTest?: unknown;
+}): OrdersTelemetryQuery {
+  return {
+    limit: parseIntQuery(query.limit, {
+      name: 'limit',
+      defaultValue: 20,
+      min: 1,
+      max: 100,
+    }),
+    offset: parseIntQuery(query.offset, {
+      name: 'offset',
+      defaultValue: 0,
+      min: 0,
+      max: 1_000_000,
+    }),
+    financialStatus: parseOptionalUpperStringQuery(
+      query.financialStatus,
+      'financialStatus',
+    ),
     includeTest: parseBooleanQuery(query.includeTest, {
       name: 'includeTest',
       defaultValue: true,

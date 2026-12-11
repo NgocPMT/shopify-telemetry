@@ -81,4 +81,46 @@ describe('TelemetryController', () => {
     );
     expect(getDailyRevenueMock).not.toHaveBeenCalled();
   });
+
+  it('delegates /orders with parsed query params to TelemetryService', async () => {
+    const ordersResult = {
+      limit: 20,
+      offset: 0,
+      financialStatus: null,
+      includeTest: true,
+      total: 0,
+      items: [],
+    };
+    const getOrdersMock = vi.fn().mockResolvedValue(ordersResult);
+    const service = {
+      getOrders: getOrdersMock,
+    } as unknown as TelemetryService;
+
+    const controller = new TelemetryController(service);
+    await expect(
+      controller.getOrders('10', '5', 'paid', 'false'),
+    ).resolves.toEqual(ordersResult);
+    expect(getOrdersMock).toHaveBeenCalledWith({
+      limit: 10,
+      offset: 5,
+      financialStatus: 'PAID',
+      includeTest: false,
+    });
+  });
+
+  it('rejects invalid query params on /orders before calling service', async () => {
+    const getOrdersMock = vi.fn();
+    const service = {
+      getOrders: getOrdersMock,
+    } as unknown as TelemetryService;
+    const controller = new TelemetryController(service);
+
+    await expect(controller.getOrders('0')).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(controller.getOrders('20', '-1')).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(getOrdersMock).not.toHaveBeenCalled();
+  });
 });

@@ -344,4 +344,101 @@ describe('TelemetryController (integration)', () => {
       netRevenueAmount: '0.00',
     });
   });
+
+  it('GET /api/telemetry/orders returns deterministic paginated orders with filters and 64-bit IDs', async () => {
+    const older = new Date('2026-12-09T10:00:00.000Z');
+    const sameTs = new Date('2026-12-10T10:00:00.000Z');
+
+    await database.db
+      .insertInto('orders')
+      .values([
+        {
+          shopify_order_id: '9007199254740993',
+          order_name: '#9201',
+          currency: 'USD',
+          gross_total_amount: '150.00',
+          current_total_amount: '125.00',
+          paid_amount: '150.00',
+          refunded_amount: '25.00',
+          financial_status: 'PARTIALLY_REFUNDED',
+          fulfillment_status: 'FULFILLED',
+          cancelled_at: null,
+          is_test: false,
+          shopify_created_at: sameTs,
+          shopify_updated_at: sameTs,
+        },
+        {
+          shopify_order_id: '9007199254740992',
+          order_name: '#9202',
+          currency: 'USD',
+          gross_total_amount: '90.00',
+          current_total_amount: '90.00',
+          paid_amount: '90.00',
+          refunded_amount: '0.00',
+          financial_status: 'PAID',
+          fulfillment_status: null,
+          cancelled_at: null,
+          is_test: true,
+          shopify_created_at: sameTs,
+          shopify_updated_at: sameTs,
+        },
+        {
+          shopify_order_id: '9200',
+          order_name: '#9200',
+          currency: 'USD',
+          gross_total_amount: '40.00',
+          current_total_amount: '40.00',
+          paid_amount: '40.00',
+          refunded_amount: '0.00',
+          financial_status: 'PAID',
+          fulfillment_status: null,
+          cancelled_at: null,
+          is_test: false,
+          shopify_created_at: older,
+          shopify_updated_at: older,
+        },
+      ])
+      .execute();
+
+    const pageRes = await request(app.getHttpServer())
+      .get('/api/telemetry/orders?limit=2&offset=0')
+      .expect(200);
+
+    expect(pageRes.body.total).toBe(3);
+    expect(pageRes.body.limit).toBe(2);
+    expect(pageRes.body.offset).toBe(0);
+    expect(pageRes.body.items).toHaveLength(2);
+    expect(pageRes.body.items[0]).toMatchObject({
+      shopifyOrderId: '9007199254740993',
+      orderName: '#9201',
+      currency: 'USD',
+      grossTotalAmount: '150.00',
+      currentTotalAmount: '125.00',
+      paidAmount: '150.00',
+      refundedAmount: '25.00',
+      netRevenueAmount: '125.00',
+      financialStatus: 'PARTIALLY_REFUNDED',
+      fulfillmentStatus: 'FULFILLED',
+      cancelledAt: null,
+      isTest: false,
+    });
+    expect(pageRes.body.items[1].shopifyOrderId).toBe('9007199254740992');
+
+    const filteredRes = await request(app.getHttpServer())
+      .get('/api/telemetry/orders?financialStatus=paid&includeTest=false')
+      .expect(200);
+
+    expect(filteredRes.body.financialStatus).toBe('PAID');
+    expect(filteredRes.body.includeTest).toBe(false);
+    expect(filteredRes.body.total).toBe(1);
+    expect(filteredRes.body.items).toHaveLength(1);
+    expect(filteredRes.body.items[0].shopifyOrderId).toBe('9200');
+
+    const pastEndRes = await request(app.getHttpServer())
+      .get('/api/telemetry/orders?offset=50')
+      .expect(200);
+
+    expect(pastEndRes.body.total).toBe(3);
+    expect(pastEndRes.body.items).toEqual([]);
+  });
 });

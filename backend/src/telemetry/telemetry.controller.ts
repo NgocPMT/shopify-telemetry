@@ -8,9 +8,13 @@ import {
 } from '@nestjs/swagger';
 import {
   DailyRevenueResponseDto,
+  TelemetryOrdersResponseDto,
   TelemetrySummaryDto,
 } from './telemetry.dto.js';
-import { parseTelemetryWindowQuery } from './telemetry.query.js';
+import {
+  parseOrdersTelemetryQuery,
+  parseTelemetryWindowQuery,
+} from './telemetry.query.js';
 import { TelemetryService } from './telemetry.service.js';
 
 /** Exposes cached read-only telemetry endpoints for the dashboard. */
@@ -75,5 +79,53 @@ export class TelemetryController {
   ): Promise<DailyRevenueResponseDto> {
     const params = parseTelemetryWindowQuery({ days, includeTest });
     return this.telemetryService.getDailyRevenue(params);
+  }
+
+  @Get('orders')
+  @ApiOperation({
+    summary: 'Get paginated synced orders ordered newest-first',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: 'Page size (1-100, default 20)',
+  })
+  @ApiQuery({
+    name: 'offset',
+    required: false,
+    type: Number,
+    description: 'Pagination offset (>= 0, default 0)',
+  })
+  @ApiQuery({
+    name: 'financialStatus',
+    required: false,
+    type: String,
+    description: 'Optional financial status filter (e.g. PAID, REFUNDED)',
+  })
+  @ApiQuery({
+    name: 'includeTest',
+    required: false,
+    type: Boolean,
+    description: 'Include test store orders (default true)',
+  })
+  @ApiOkResponse({
+    description: 'Paginated orders telemetry feed',
+    type: TelemetryOrdersResponseDto,
+  })
+  @ApiBadRequestResponse({ description: 'Invalid query parameters' })
+  async getOrders(
+    @Query('limit') limit?: unknown,
+    @Query('offset') offset?: unknown,
+    @Query('financialStatus') financialStatus?: unknown,
+    @Query('includeTest') includeTest?: unknown,
+  ): Promise<TelemetryOrdersResponseDto> {
+    const params = parseOrdersTelemetryQuery({
+      limit,
+      offset,
+      financialStatus,
+      includeTest,
+    });
+    return this.telemetryService.getOrders(params);
   }
 }
