@@ -13,6 +13,7 @@ export default defineConfig({
       SHOPIFY_CLIENT_SECRET:
         process.env.SHOPIFY_CLIENT_SECRET ?? 'test-client-secret',
       SYNC_ON_STARTUP: 'false',
+      ENABLE_SWAGGER: 'false',
     },
   },
 });
