@@ -1,4 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   HealthCheck,
   HealthCheckResult,
@@ -11,6 +12,7 @@ export interface HealthStatus {
 }
 
 /** Exposes process-level liveness and dependency-level readiness checks. */
+@ApiTags('health')
 @Controller()
 export class HealthController {
   constructor(
@@ -19,12 +21,17 @@ export class HealthController {
   ) {}
 
   @Get('health')
+  @ApiOperation({ summary: 'Liveness check' })
+  @ApiOkResponse({ description: 'Service is running' })
   check(): HealthStatus {
     return { status: 'ok' };
   }
 
   @Get('ready')
   @HealthCheck()
+  @ApiOperation({
+    summary: 'Readiness check including PostgreSQL connectivity',
+  })
   ready(): Promise<HealthCheckResult> {
     return this.health.check([() => this.databaseHealth.isHealthy('database')]);
   }

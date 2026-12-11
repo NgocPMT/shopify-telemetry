@@ -42,6 +42,20 @@ describe('HealthController (integration)', () => {
     expect(response.body.details.database.status).toBe('up');
   });
 
+  it('/api/docs-json (GET) returns OpenAPI specification with health and sync endpoints', async () => {
+    const response = await request(app.getHttpServer())
+      .get('/api/docs-json')
+      .expect(200);
+
+    expect(response.body.openapi).toBeDefined();
+    expect(response.body.paths).toHaveProperty('/api/health');
+    expect(response.body.paths).toHaveProperty('/api/ready');
+    expect(response.body.paths).toHaveProperty('/api/sync');
+    expect(response.body.components?.securitySchemes).toHaveProperty(
+      'sync-secret',
+    );
+  });
+
   afterEach(async () => {
     await app.close();
   });
