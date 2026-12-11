@@ -1,0 +1,9 @@
+name: Frontend Unit Tests
+description: Run frontend unit test suite
+runs:
+  using: composite
+  steps:
+    - name: Run unit tests
+      shell: bash
+      working-directory: frontend
+      run: pnpm test
