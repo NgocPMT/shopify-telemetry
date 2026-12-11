@@ -14,7 +14,7 @@ describe('HealthController (integration)', () => {
     }).compile();
 
     app = moduleFixture.createNestApplication();
-    configureApp(app);
+    await configureApp(app);
     await app.init();
   });
 
@@ -40,6 +40,42 @@ describe('HealthController (integration)', () => {
 
     expect(response.body.status).toBe('ok');
     expect(response.body.details.database.status).toBe('up');
+  });
+
+  it('/api/docs-json (GET) returns 404 when ENABLE_SWAGGER is not true', () => {
+    return request(app.getHttpServer()).get('/api/docs-json').expect(404);
+  });
+
+  it('/api/docs-json (GET) returns OpenAPI specification when ENABLE_SWAGGER=true', async () => {
+    const previous = process.env.ENABLE_SWAGGER;
+    process.env.ENABLE_SWAGGER = 'true';
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    const swaggerApp = moduleFixture.createNestApplication();
+    await configureApp(swaggerApp);
+    await swaggerApp.init();
+
+    try {
+      const response = await request(swaggerApp.getHttpServer())
+        .get('/api/docs-json')
+        .expect(200);
+
+      expect(response.body.openapi).toBeDefined();
+      expect(response.body.paths).toHaveProperty('/api/health');
+      expect(response.body.paths).toHaveProperty('/api/ready');
+      expect(response.body.paths).toHaveProperty('/api/sync');
+      expect(response.body.components?.securitySchemes).toHaveProperty(
+        'sync-secret',
+      );
+    } finally {
+      await swaggerApp.close();
+      if (previous === undefined) {
+        delete process.env.ENABLE_SWAGGER;
+      } else {
+        process.env.ENABLE_SWAGGER = previous;
+      }
+    }
   });
 
   afterEach(async () => {

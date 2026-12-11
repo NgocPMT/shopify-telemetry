@@ -85,6 +85,10 @@ jobs:
       - uses: ./.github/actions/backend-integration-tests
         env:
           DATABASE_URL: postgres://shopify:shopify@127.0.0.1:5432/shopify_telemetry?sslmode=disable
+          SHOPIFY_SHOP_DOMAIN: ci-placeholder.myshopify.com
+          SHOPIFY_CLIENT_ID: ci-placeholder-client-id
+          SHOPIFY_CLIENT_SECRET: ci-placeholder-client-secret
+          SYNC_ON_STARTUP: 'false'
 
   sast:
     name: Backend SAST

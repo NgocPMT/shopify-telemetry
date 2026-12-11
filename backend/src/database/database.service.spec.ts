@@ -29,6 +29,23 @@ describe('validateEnv', () => {
     });
   });
 
+  it('preserves additional environment keys for feature modules', () => {
+    const result = validateEnv({
+      DATABASE_URL:
+        'postgres://shopify:shopify@localhost:5432/shopify_telemetry',
+      SHOPIFY_SHOP_DOMAIN: 'demo.myshopify.com',
+      ENABLE_SWAGGER: 'true',
+    });
+
+    expect(result).toMatchObject({
+      DATABASE_URL:
+        'postgres://shopify:shopify@localhost:5432/shopify_telemetry',
+      PORT: 3000,
+      SHOPIFY_SHOP_DOMAIN: 'demo.myshopify.com',
+      ENABLE_SWAGGER: 'true',
+    });
+  });
+
   it('throws when DATABASE_URL is missing', () => {
     expect(() => validateEnv({})).toThrow(/DATABASE_URL/);
   });

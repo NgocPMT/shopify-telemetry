@@ -13,6 +13,10 @@ runs:
       working-directory: backend
       env:
         DATABASE_URL: postgres://shopify:shopify@127.0.0.1:5432/shopify_telemetry?sslmode=disable
+        SHOPIFY_SHOP_DOMAIN: dast-placeholder.myshopify.com
+        SHOPIFY_CLIENT_ID: dast-placeholder-client-id
+        SHOPIFY_CLIENT_SECRET: dast-placeholder-client-secret
+        SYNC_ON_STARTUP: 'false'
       run: |
         set -euo pipefail
         PORT=3000 node dist/main &
