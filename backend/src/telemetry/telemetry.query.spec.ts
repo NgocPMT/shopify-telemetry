@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
   parseBooleanQuery,
   parseIntQuery,
+  parseLowStockQuery,
+  parseOrdersTelemetryQuery,
+  parsePipelineQuery,
   parseTelemetryWindowQuery,
 } from './telemetry.query.js';
 
@@ -65,6 +68,104 @@ describe('telemetry query parsers', () => {
         days: 7,
         includeTest: false,
       });
+    });
+  });
+
+  describe('parseOrdersTelemetryQuery', () => {
+    it('defaults to limit=20, offset=0, financialStatus=null, includeTest=true', () => {
+      expect(parseOrdersTelemetryQuery({})).toEqual({
+        limit: 20,
+        offset: 0,
+        financialStatus: null,
+        includeTest: true,
+      });
+    });
+
+    it('normalizes financialStatus to uppercase and trims whitespace', () => {
+      expect(
+        parseOrdersTelemetryQuery({
+          limit: '50',
+          offset: '10',
+          financialStatus: ' paid ',
+          includeTest: 'false',
+        }),
+      ).toEqual({
+        limit: 50,
+        offset: 10,
+        financialStatus: 'PAID',
+        includeTest: false,
+      });
+    });
+
+    it('treats blank financialStatus as null and rejects invalid limit/offset', () => {
+      expect(parseOrdersTelemetryQuery({ financialStatus: '   ' })).toEqual({
+        limit: 20,
+        offset: 0,
+        financialStatus: null,
+        includeTest: true,
+      });
+
+      expect(() => parseOrdersTelemetryQuery({ limit: '0' })).toThrow(
+        BadRequestException,
+      );
+      expect(() => parseOrdersTelemetryQuery({ limit: '101' })).toThrow(
+        BadRequestException,
+      );
+      expect(() => parseOrdersTelemetryQuery({ offset: '-1' })).toThrow(
+        BadRequestException,
+      );
+      expect(() =>
+        parseOrdersTelemetryQuery({ financialStatus: ['PAID', 'REFUNDED'] }),
+      ).toThrow(BadRequestException);
+    });
+  });
+
+  describe('parseLowStockQuery', () => {
+    it('defaults to limit=50, offset=0, threshold=null', () => {
+      expect(parseLowStockQuery({})).toEqual({
+        limit: 50,
+        offset: 0,
+        threshold: null,
+      });
+    });
+
+    it('parses threshold=0 and positive values, and rejects negative threshold', () => {
+      expect(
+        parseLowStockQuery({ limit: '25', offset: '5', threshold: '0' }),
+      ).toEqual({
+        limit: 25,
+        offset: 5,
+        threshold: 0,
+      });
+
+      expect(parseLowStockQuery({ threshold: '  ' })).toEqual({
+        limit: 50,
+        offset: 0,
+        threshold: null,
+      });
+
+      expect(() => parseLowStockQuery({ threshold: '-1' })).toThrow(
+        BadRequestException,
+      );
+      expect(() => parseLowStockQuery({ limit: '101' })).toThrow(
+        BadRequestException,
+      );
+    });
+  });
+
+  describe('parsePipelineQuery', () => {
+    it('defaults to failedLimit=10 and validates 1-50 range', () => {
+      expect(parsePipelineQuery({})).toEqual({ failedLimit: 10 });
+      expect(parsePipelineQuery({ failedLimit: '25' })).toEqual({
+        failedLimit: 25,
+      });
+
+      expect(() => parsePipelineQuery({ failedLimit: '0' })).toThrow(
+        BadRequestException,
+      );
+      expect(() => parsePipelineQuery({ failedLimit: '51' })).toThrow(
+        BadRequestException,
+      );
     });
   });
 });

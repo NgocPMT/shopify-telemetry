@@ -81,4 +81,113 @@ describe('TelemetryController', () => {
     );
     expect(getDailyRevenueMock).not.toHaveBeenCalled();
   });
+
+  it('delegates /orders with parsed query params to TelemetryService', async () => {
+    const ordersResult = {
+      limit: 20,
+      offset: 0,
+      financialStatus: null,
+      includeTest: true,
+      total: 0,
+      items: [],
+    };
+    const getOrdersMock = vi.fn().mockResolvedValue(ordersResult);
+    const service = {
+      getOrders: getOrdersMock,
+    } as unknown as TelemetryService;
+
+    const controller = new TelemetryController(service);
+    await expect(
+      controller.getOrders('10', '5', 'paid', 'false'),
+    ).resolves.toEqual(ordersResult);
+    expect(getOrdersMock).toHaveBeenCalledWith({
+      limit: 10,
+      offset: 5,
+      financialStatus: 'PAID',
+      includeTest: false,
+    });
+  });
+
+  it('rejects invalid query params on /orders before calling service', async () => {
+    const getOrdersMock = vi.fn();
+    const service = {
+      getOrders: getOrdersMock,
+    } as unknown as TelemetryService;
+    const controller = new TelemetryController(service);
+
+    await expect(controller.getOrders('0')).rejects.toThrow(
+      BadRequestException,
+    );
+    await expect(controller.getOrders('20', '-1')).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(getOrdersMock).not.toHaveBeenCalled();
+  });
+
+  it('delegates /inventory/low-stock with parsed query params to TelemetryService', async () => {
+    const lowStockResult = {
+      limit: 50,
+      offset: 0,
+      threshold: 0,
+      total: 0,
+      items: [],
+    };
+    const getLowStockMock = vi.fn().mockResolvedValue(lowStockResult);
+    const service = {
+      getLowStock: getLowStockMock,
+    } as unknown as TelemetryService;
+
+    const controller = new TelemetryController(service);
+    await expect(controller.getLowStock('15', '2', '0')).resolves.toEqual(
+      lowStockResult,
+    );
+    expect(getLowStockMock).toHaveBeenCalledWith({
+      limit: 15,
+      offset: 2,
+      threshold: 0,
+    });
+  });
+
+  it('rejects invalid query params on /inventory/low-stock before calling service', async () => {
+    const getLowStockMock = vi.fn();
+    const service = {
+      getLowStock: getLowStockMock,
+    } as unknown as TelemetryService;
+    const controller = new TelemetryController(service);
+
+    await expect(controller.getLowStock('50', '0', '-1')).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(getLowStockMock).not.toHaveBeenCalled();
+  });
+
+  it('delegates /pipeline with parsed query params to TelemetryService', async () => {
+    const pipelineResult = {
+      failedLimit: 5,
+      webhookCounts: { queued: 0, processed: 0, failed: 0 },
+      recentFailures: [],
+      latestReconciliation: null,
+    };
+    const getPipelineMock = vi.fn().mockResolvedValue(pipelineResult);
+    const service = {
+      getPipeline: getPipelineMock,
+    } as unknown as TelemetryService;
+
+    const controller = new TelemetryController(service);
+    await expect(controller.getPipeline('5')).resolves.toEqual(pipelineResult);
+    expect(getPipelineMock).toHaveBeenCalledWith({ failedLimit: 5 });
+  });
+
+  it('rejects invalid query params on /pipeline before calling service', async () => {
+    const getPipelineMock = vi.fn();
+    const service = {
+      getPipeline: getPipelineMock,
+    } as unknown as TelemetryService;
+    const controller = new TelemetryController(service);
+
+    await expect(controller.getPipeline('51')).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(getPipelineMock).not.toHaveBeenCalled();
+  });
 });
