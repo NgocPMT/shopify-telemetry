@@ -30,6 +30,31 @@ spec:
                 secretKeyRef:
                   name: backend-secrets
                   key: DATABASE_URL
+            - name: SHOPIFY_SHOP_DOMAIN
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secrets
+                  key: SHOPIFY_SHOP_DOMAIN
+            - name: SHOPIFY_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secrets
+                  key: SHOPIFY_CLIENT_ID
+            - name: SHOPIFY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secrets
+                  key: SHOPIFY_CLIENT_SECRET
+            - name: SHOPIFY_API_VERSION
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secrets
+                  key: SHOPIFY_API_VERSION
+            - name: SYNC_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: backend-secrets
+                  key: SYNC_SECRET
           livenessProbe:
             httpGet:
               path: /api/health
