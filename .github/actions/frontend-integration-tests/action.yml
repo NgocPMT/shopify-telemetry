@@ -1,0 +1,9 @@
+name: Frontend Integration Tests
+description: Run frontend integration test suite
+runs:
+  using: composite
+  steps:
+    - name: Run integration tests
+      shell: bash
+      working-directory: frontend
+      run: pnpm test:integration

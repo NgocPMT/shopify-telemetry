@@ -1,0 +1,9 @@
+name: Frontend Typecheck
+description: Run TypeScript type checking on the frontend
+runs:
+  using: composite
+  steps:
+    - name: Run TypeScript typecheck
+      shell: bash
+      working-directory: frontend
+      run: pnpm typecheck

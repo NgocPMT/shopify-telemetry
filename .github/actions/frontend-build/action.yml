@@ -1,0 +1,9 @@
+name: Frontend Build
+description: Build the frontend application
+runs:
+  using: composite
+  steps:
+    - name: Build frontend
+      shell: bash
+      working-directory: frontend
+      run: pnpm build

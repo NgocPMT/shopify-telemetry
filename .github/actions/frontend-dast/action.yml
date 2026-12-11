@@ -1,0 +1,33 @@
+name: Frontend DAST
+description: Build frontend, start preview server, and run OWASP ZAP baseline scan
+runs:
+  using: composite
+  steps:
+    - name: Build frontend
+      shell: bash
+      working-directory: frontend
+      run: pnpm build
+
+    - name: Run OWASP ZAP baseline scan against live frontend
+      shell: bash
+      working-directory: frontend
+      run: |
+        set -euo pipefail
+        ./node_modules/.bin/vite preview --host 127.0.0.1 --port 4173 --strictPort &
+        SERVER_PID=$!
+        trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+        for i in $(seq 1 30); do
+          if curl -fsS http://127.0.0.1:4173/ >/dev/null; then
+            break
+          fi
+          if [ "$i" -eq 30 ]; then
+            echo "Frontend preview server failed to become healthy within 30s"
+            exit 1
+          fi
+          sleep 1
+        done
+
+        docker run --rm --network host \
+          ghcr.io/zaproxy/zaproxy:stable \
+          zap-baseline.py -t http://127.0.0.1:4173/ -I
