@@ -1,0 +1,9 @@
+name: Frontend SAST
+description: Run dependency vulnerability audit on frontend packages
+runs:
+  using: composite
+  steps:
+    - name: Run pnpm audit (production dependencies)
+      shell: bash
+      working-directory: frontend
+      run: pnpm audit --prod --audit-level=high
