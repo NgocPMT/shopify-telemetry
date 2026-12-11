@@ -46,4 +46,39 @@ describe('TelemetryController', () => {
     );
     expect(getSummaryMock).not.toHaveBeenCalled();
   });
+
+  it('delegates /revenue/daily with parsed query params to TelemetryService', async () => {
+    const dailyResult = {
+      days: 7,
+      includeTest: false,
+      currency: 'USD',
+      series: [],
+    };
+    const getDailyRevenueMock = vi.fn().mockResolvedValue(dailyResult);
+    const service = {
+      getDailyRevenue: getDailyRevenueMock,
+    } as unknown as TelemetryService;
+
+    const controller = new TelemetryController(service);
+    await expect(controller.getDailyRevenue('7', 'false')).resolves.toEqual(
+      dailyResult,
+    );
+    expect(getDailyRevenueMock).toHaveBeenCalledWith({
+      days: 7,
+      includeTest: false,
+    });
+  });
+
+  it('rejects invalid query params on /revenue/daily before calling service', async () => {
+    const getDailyRevenueMock = vi.fn();
+    const service = {
+      getDailyRevenue: getDailyRevenueMock,
+    } as unknown as TelemetryService;
+    const controller = new TelemetryController(service);
+
+    await expect(controller.getDailyRevenue('366', 'true')).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(getDailyRevenueMock).not.toHaveBeenCalled();
+  });
 });

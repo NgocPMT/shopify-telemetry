@@ -250,4 +250,98 @@ describe('TelemetryController (integration)', () => {
       .get('/api/telemetry/summary?includeTest=invalid')
       .expect(400);
   });
+
+  it('GET /api/telemetry/revenue/daily returns zero-filled UTC buckets and aggregates per day', async () => {
+    const now = new Date();
+    const todayUtc = now.toISOString().slice(0, 10);
+    const twoDaysAgo = new Date(
+      Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate() - 2,
+        23,
+        59,
+        59,
+      ),
+    );
+    const twoDaysAgoUtc = twoDaysAgo.toISOString().slice(0, 10);
+
+    await database.db
+      .insertInto('orders')
+      .values([
+        {
+          shopify_order_id: '9101',
+          order_name: '#9101',
+          currency: 'USD',
+          gross_total_amount: '120.00',
+          current_total_amount: '100.00',
+          paid_amount: '120.00',
+          refunded_amount: '20.00',
+          financial_status: 'PARTIALLY_REFUNDED',
+          is_test: false,
+          shopify_created_at: now,
+          shopify_updated_at: now,
+        },
+        {
+          shopify_order_id: '9102',
+          order_name: '#9102',
+          currency: 'USD',
+          gross_total_amount: '80.00',
+          current_total_amount: '80.00',
+          paid_amount: '80.00',
+          refunded_amount: '0.00',
+          financial_status: 'PAID',
+          is_test: true,
+          shopify_created_at: twoDaysAgo,
+          shopify_updated_at: twoDaysAgo,
+        },
+      ])
+      .execute();
+
+    const res = await request(app.getHttpServer())
+      .get('/api/telemetry/revenue/daily?days=3')
+      .expect(200);
+
+    expect(res.body.days).toBe(3);
+    expect(res.body.includeTest).toBe(true);
+    expect(res.body.currency).toBe('USD');
+    expect(res.body.series).toHaveLength(3);
+
+    const byDate = new Map(
+      (res.body.series as Array<{ date: string }>).map((b) => [b.date, b]),
+    );
+    expect(byDate.get(twoDaysAgoUtc)).toEqual({
+      date: twoDaysAgoUtc,
+      orderCount: 1,
+      grossTotalAmount: '80.00',
+      paidAmount: '80.00',
+      refundedAmount: '0.00',
+      netRevenueAmount: '80.00',
+    });
+    expect(byDate.get(todayUtc)).toEqual({
+      date: todayUtc,
+      orderCount: 1,
+      grossTotalAmount: '120.00',
+      paidAmount: '120.00',
+      refundedAmount: '20.00',
+      netRevenueAmount: '100.00',
+    });
+
+    const filteredRes = await request(app.getHttpServer())
+      .get('/api/telemetry/revenue/daily?days=3&includeTest=false')
+      .expect(200);
+
+    expect(filteredRes.body.series).toHaveLength(3);
+    const filteredTwoDaysAgo = (
+      filteredRes.body.series as Array<{ date: string; orderCount: number }>
+    ).find((b) => b.date === twoDaysAgoUtc);
+    expect(filteredTwoDaysAgo).toEqual({
+      date: twoDaysAgoUtc,
+      orderCount: 0,
+      grossTotalAmount: '0.00',
+      paidAmount: '0.00',
+      refundedAmount: '0.00',
+      netRevenueAmount: '0.00',
+    });
+  });
 });

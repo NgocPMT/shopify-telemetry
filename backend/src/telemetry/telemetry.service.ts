@@ -4,7 +4,10 @@ import { ConfigService } from '@nestjs/config';
 import type { Cache } from 'cache-manager';
 import { sql } from 'kysely';
 import { DatabaseService } from '../database/database.service.js';
-import type { TelemetrySummaryDto } from './telemetry.dto.js';
+import type {
+  DailyRevenueResponseDto,
+  TelemetrySummaryDto,
+} from './telemetry.dto.js';
 import type { TelemetryWindowQuery } from './telemetry.query.js';
 
 const DEFAULT_CACHE_TTL_MS = 30000;
@@ -27,6 +30,16 @@ interface WebhookCountsRow {
   queued: number;
   processed: number;
   failed: number;
+}
+
+interface DailyRevenueRow {
+  date: string;
+  order_count: number;
+  gross_total_amount: string;
+  paid_amount: string;
+  refunded_amount: string;
+  net_revenue_amount: string;
+  currency: string | null;
 }
 
 /** Serves cached telemetry aggregations backed by PostgreSQL. */
@@ -135,6 +148,70 @@ export class TelemetryService {
           processed: webhooks?.processed ?? 0,
           failed: webhooks?.failed ?? 0,
         },
+      };
+    });
+  }
+
+  /** Returns zero-filled UTC daily revenue buckets for the requested day window. */
+  async getDailyRevenue(
+    query: TelemetryWindowQuery,
+  ): Promise<DailyRevenueResponseDto> {
+    const cacheKey = `telemetry:revenue:daily:days=${query.days}:includeTest=${query.includeTest}`;
+
+    return this.getOrSet(cacheKey, async () => {
+      const windowStart = this.utcWindowStartExpr(query.days);
+      const testFilter = query.includeTest ? sql`` : sql`AND is_test = false`;
+
+      const result = await sql<DailyRevenueRow>`
+        WITH days AS (
+          SELECT generate_series(
+            date_trunc('day', timezone('UTC', now())) - (${query.days - 1} * interval '1 day'),
+            date_trunc('day', timezone('UTC', now())),
+            interval '1 day'
+          )::date AS day
+        ),
+        daily_orders AS (
+          SELECT
+            (shopify_created_at AT TIME ZONE 'UTC')::date AS day,
+            COUNT(*)::int AS order_count,
+            COALESCE(SUM(gross_total_amount), 0)::numeric(12,2)::text AS gross_total_amount,
+            COALESCE(SUM(paid_amount), 0)::numeric(12,2)::text AS paid_amount,
+            COALESCE(SUM(refunded_amount), 0)::numeric(12,2)::text AS refunded_amount,
+            COALESCE(SUM(net_revenue_amount), 0)::numeric(12,2)::text AS net_revenue_amount,
+            MAX(currency) AS currency
+          FROM orders
+          WHERE shopify_created_at >= ${windowStart}
+          ${testFilter}
+          GROUP BY (shopify_created_at AT TIME ZONE 'UTC')::date
+        )
+        SELECT
+          to_char(d.day, 'YYYY-MM-DD') AS date,
+          COALESCE(o.order_count, 0)::int AS order_count,
+          COALESCE(o.gross_total_amount, '0.00') AS gross_total_amount,
+          COALESCE(o.paid_amount, '0.00') AS paid_amount,
+          COALESCE(o.refunded_amount, '0.00') AS refunded_amount,
+          COALESCE(o.net_revenue_amount, '0.00') AS net_revenue_amount,
+          o.currency AS currency
+        FROM days d
+        LEFT JOIN daily_orders o ON o.day = d.day
+        ORDER BY d.day ASC
+      `.execute(this.database.db);
+
+      const currency =
+        result.rows.find((row) => row.currency !== null)?.currency ?? null;
+
+      return {
+        days: query.days,
+        includeTest: query.includeTest,
+        currency,
+        series: result.rows.map((row) => ({
+          date: row.date,
+          orderCount: row.order_count,
+          grossTotalAmount: row.gross_total_amount,
+          paidAmount: row.paid_amount,
+          refundedAmount: row.refunded_amount,
+          netRevenueAmount: row.net_revenue_amount,
+        })),
       };
     });
   }
