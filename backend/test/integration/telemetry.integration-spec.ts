@@ -1,0 +1,253 @@
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import { INestApplication } from '@nestjs/common';
+import { Test, TestingModule } from '@nestjs/testing';
+import type { Cache } from 'cache-manager';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { AppModule } from '../../src/app.module.js';
+import { configureApp } from '../../src/app.setup.js';
+import { DatabaseService } from '../../src/database/database.service.js';
+
+describe('TelemetryController (integration)', () => {
+  let app: INestApplication<App>;
+  let database: DatabaseService;
+  let cacheManager: Cache;
+
+  async function clearTables(): Promise<void> {
+    await database.db.deleteFrom('webhook_events').execute();
+    await database.db.deleteFrom('inventory_levels').execute();
+    await database.db.deleteFrom('inventory_items').execute();
+    await database.db.deleteFrom('refunds').execute();
+    await database.db.deleteFrom('orders').execute();
+    await cacheManager.clear();
+  }
+
+  beforeEach(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    await configureApp(app);
+    await app.init();
+
+    database = app.get(DatabaseService);
+    cacheManager = app.get<Cache>(CACHE_MANAGER);
+    await clearTables();
+  });
+
+  afterEach(async () => {
+    await clearTables();
+    await app.close();
+  });
+
+  it('GET /api/telemetry/summary returns zeroed KPIs when database is empty', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/api/telemetry/summary')
+      .expect(200);
+
+    expect(res.body).toEqual({
+      days: 30,
+      includeTest: true,
+      currency: null,
+      orderCount: 0,
+      cancelledOrderCount: 0,
+      grossTotalAmount: '0.00',
+      paidAmount: '0.00',
+      refundedAmount: '0.00',
+      netRevenueAmount: '0.00',
+      lowStockCount: 0,
+      webhookCounts: {
+        queued: 0,
+        processed: 0,
+        failed: 0,
+      },
+    });
+  });
+
+  it('GET /api/telemetry/summary aggregates orders, filters test/window, and caches response', async () => {
+    const now = new Date();
+    const oldDate = new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000);
+
+    await database.db
+      .insertInto('orders')
+      .values([
+        {
+          shopify_order_id: '9001',
+          order_name: '#9001',
+          currency: 'USD',
+          gross_total_amount: '100.00',
+          current_total_amount: '80.00',
+          paid_amount: '100.00',
+          refunded_amount: '20.00',
+          financial_status: 'PARTIALLY_REFUNDED',
+          is_test: false,
+          shopify_created_at: now,
+          shopify_updated_at: now,
+        },
+        {
+          shopify_order_id: '9002',
+          order_name: '#9002',
+          currency: 'USD',
+          gross_total_amount: '50.00',
+          current_total_amount: '50.00',
+          paid_amount: '50.00',
+          refunded_amount: '0.00',
+          financial_status: 'PAID',
+          cancelled_at: now,
+          is_test: true,
+          shopify_created_at: now,
+          shopify_updated_at: now,
+        },
+        {
+          shopify_order_id: '9003',
+          order_name: '#9003',
+          currency: 'USD',
+          gross_total_amount: '999.00',
+          current_total_amount: '999.00',
+          paid_amount: '999.00',
+          refunded_amount: '0.00',
+          financial_status: 'PAID',
+          is_test: false,
+          shopify_created_at: oldDate,
+          shopify_updated_at: oldDate,
+        },
+      ])
+      .execute();
+
+    await database.db
+      .insertInto('inventory_items')
+      .values([
+        {
+          shopify_inventory_item_id: '8001',
+          sku: 'LOW-1',
+          product_title: 'Tracked Low',
+          tracked: true,
+          shopify_updated_at: now,
+        },
+        {
+          shopify_inventory_item_id: '8002',
+          sku: 'UNTRACKED-1',
+          product_title: 'Untracked Low',
+          tracked: false,
+          shopify_updated_at: now,
+        },
+      ])
+      .execute();
+
+    await database.db
+      .insertInto('inventory_levels')
+      .values([
+        {
+          shopify_inventory_item_id: '8001',
+          shopify_location_id: '1',
+          location_name: 'HQ',
+          available: 3,
+          low_stock_threshold: 10,
+          shopify_updated_at: now,
+        },
+        {
+          shopify_inventory_item_id: '8002',
+          shopify_location_id: '1',
+          location_name: 'HQ',
+          available: 0,
+          low_stock_threshold: 10,
+          shopify_updated_at: now,
+        },
+      ])
+      .execute();
+
+    await database.db
+      .insertInto('webhook_events')
+      .values([
+        {
+          webhook_id: 'wh-1',
+          topic: 'orders/create',
+          shop_domain: 'demo.myshopify.com',
+          status: 'processed',
+        },
+        {
+          webhook_id: 'wh-2',
+          topic: 'orders/updated',
+          shop_domain: 'demo.myshopify.com',
+          status: 'failed',
+        },
+      ])
+      .execute();
+
+    const includeTestRes = await request(app.getHttpServer())
+      .get('/api/telemetry/summary?days=30')
+      .expect(200);
+
+    expect(includeTestRes.body).toEqual({
+      days: 30,
+      includeTest: true,
+      currency: 'USD',
+      orderCount: 2,
+      cancelledOrderCount: 1,
+      grossTotalAmount: '150.00',
+      paidAmount: '150.00',
+      refundedAmount: '20.00',
+      netRevenueAmount: '130.00',
+      lowStockCount: 1,
+      webhookCounts: {
+        queued: 0,
+        processed: 1,
+        failed: 1,
+      },
+    });
+
+    const excludeTestRes = await request(app.getHttpServer())
+      .get('/api/telemetry/summary?days=30&includeTest=false')
+      .expect(200);
+
+    expect(excludeTestRes.body).toMatchObject({
+      days: 30,
+      includeTest: false,
+      orderCount: 1,
+      cancelledOrderCount: 0,
+      grossTotalAmount: '100.00',
+      netRevenueAmount: '80.00',
+    });
+
+    // Insert another order; cached response should remain until cache is cleared
+    await database.db
+      .insertInto('orders')
+      .values({
+        shopify_order_id: '9004',
+        order_name: '#9004',
+        currency: 'USD',
+        gross_total_amount: '25.00',
+        current_total_amount: '25.00',
+        paid_amount: '25.00',
+        refunded_amount: '0.00',
+        financial_status: 'PAID',
+        is_test: false,
+        shopify_created_at: now,
+        shopify_updated_at: now,
+      })
+      .execute();
+
+    const cachedRes = await request(app.getHttpServer())
+      .get('/api/telemetry/summary?includeTest=true&days=30')
+      .expect(200);
+    expect(cachedRes.body.orderCount).toBe(2);
+
+    await cacheManager.clear();
+
+    const refreshedRes = await request(app.getHttpServer())
+      .get('/api/telemetry/summary?days=30')
+      .expect(200);
+    expect(refreshedRes.body.orderCount).toBe(3);
+  });
+
+  it('GET /api/telemetry/summary returns 400 on invalid query parameters', async () => {
+    await request(app.getHttpServer())
+      .get('/api/telemetry/summary?days=0')
+      .expect(400);
+    await request(app.getHttpServer())
+      .get('/api/telemetry/summary?includeTest=invalid')
+      .expect(400);
+  });
+});
