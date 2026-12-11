@@ -81,6 +81,15 @@ resource "aws_instance" "backend" {
     set -euo pipefail
     curl -sfL https://get.k3s.io | sh -
     chmod 644 /etc/rancher/k3s/k3s.yaml
+
+    export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+    until kubectl get namespace default >/dev/null 2>&1; do
+      sleep 2
+    done
+
+    kubectl create secret generic backend-secrets \
+      --from-literal="DATABASE_URL=postgresql://${urlencode(var.rds_username)}:${urlencode(var.rds_password)}@${aws_db_instance.main.endpoint}/${var.rds_db_name}?sslmode=verify-full" \
+      --dry-run=client -o yaml | kubectl apply -f -
   EOF
 
   root_block_device {
