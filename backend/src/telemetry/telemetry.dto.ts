@@ -143,3 +143,56 @@ export class TelemetryOrdersResponseDto {
   @ApiProperty({ type: [TelemetryOrderItemDto] })
   items!: TelemetryOrderItemDto[];
 }
+
+export class LowStockItemDto {
+  @ApiProperty({ example: '4512345678901' })
+  shopifyInventoryItemId!: string;
+
+  @ApiProperty({ example: '78123456789' })
+  shopifyLocationId!: string;
+
+  @ApiProperty({ example: 'Main Warehouse', nullable: true, type: String })
+  locationName!: string | null;
+
+  @ApiProperty({ example: 'SKU-TEE-M', nullable: true, type: String })
+  sku!: string | null;
+
+  @ApiProperty({ example: 'Classic Tee', nullable: true, type: String })
+  productTitle!: string | null;
+
+  @ApiProperty({ example: 'Medium / Black', nullable: true, type: String })
+  variantTitle!: string | null;
+
+  @ApiProperty({ example: 3 })
+  available!: number;
+
+  @ApiProperty({ example: 10 })
+  lowStockThreshold!: number;
+
+  @ApiProperty({ example: true })
+  tracked!: boolean;
+
+  @ApiProperty({
+    example: '2026-12-10T12:00:00.000Z',
+    nullable: true,
+    type: String,
+  })
+  shopifyUpdatedAt!: string | null;
+}
+
+export class LowStockResponseDto {
+  @ApiProperty({ example: 50 })
+  limit!: number;
+
+  @ApiProperty({ example: 0 })
+  offset!: number;
+
+  @ApiProperty({ example: null, nullable: true, type: Number })
+  threshold!: number | null;
+
+  @ApiProperty({ example: 4 })
+  total!: number;
+
+  @ApiProperty({ type: [LowStockItemDto] })
+  items!: LowStockItemDto[];
+}

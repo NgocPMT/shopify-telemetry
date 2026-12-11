@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   parseBooleanQuery,
   parseIntQuery,
+  parseLowStockQuery,
   parseOrdersTelemetryQuery,
   parseTelemetryWindowQuery,
 } from './telemetry.query.js';
@@ -115,6 +116,39 @@ describe('telemetry query parsers', () => {
       expect(() =>
         parseOrdersTelemetryQuery({ financialStatus: ['PAID', 'REFUNDED'] }),
       ).toThrow(BadRequestException);
+    });
+  });
+
+  describe('parseLowStockQuery', () => {
+    it('defaults to limit=50, offset=0, threshold=null', () => {
+      expect(parseLowStockQuery({})).toEqual({
+        limit: 50,
+        offset: 0,
+        threshold: null,
+      });
+    });
+
+    it('parses threshold=0 and positive values, and rejects negative threshold', () => {
+      expect(
+        parseLowStockQuery({ limit: '25', offset: '5', threshold: '0' }),
+      ).toEqual({
+        limit: 25,
+        offset: 5,
+        threshold: 0,
+      });
+
+      expect(parseLowStockQuery({ threshold: '  ' })).toEqual({
+        limit: 50,
+        offset: 0,
+        threshold: null,
+      });
+
+      expect(() => parseLowStockQuery({ threshold: '-1' })).toThrow(
+        BadRequestException,
+      );
+      expect(() => parseLowStockQuery({ limit: '101' })).toThrow(
+        BadRequestException,
+      );
     });
   });
 });

@@ -6,10 +6,12 @@ import { sql } from 'kysely';
 import { DatabaseService } from '../database/database.service.js';
 import type {
   DailyRevenueResponseDto,
+  LowStockResponseDto,
   TelemetryOrdersResponseDto,
   TelemetrySummaryDto,
 } from './telemetry.dto.js';
 import type {
+  LowStockQuery,
   OrdersTelemetryQuery,
   TelemetryWindowQuery,
 } from './telemetry.query.js';
@@ -65,6 +67,19 @@ interface OrderFeedRow {
   is_test: boolean;
   shopify_created_at: Date;
   shopify_updated_at: Date;
+}
+
+interface LowStockItemRow {
+  shopify_inventory_item_id: string;
+  shopify_location_id: string;
+  location_name: string | null;
+  sku: string | null;
+  product_title: string | null;
+  variant_title: string | null;
+  available: number;
+  low_stock_threshold: number;
+  tracked: boolean;
+  shopify_updated_at: Date | null;
 }
 
 /** Serves cached telemetry aggregations backed by PostgreSQL. */
@@ -308,6 +323,74 @@ export class TelemetryService {
           isTest: row.is_test,
           shopifyCreatedAt: row.shopify_created_at.toISOString(),
           shopifyUpdatedAt: row.shopify_updated_at.toISOString(),
+        })),
+      };
+    });
+  }
+
+  /** Returns cached tracked inventory levels at or below threshold, lowest stock first. */
+  async getLowStock(query: LowStockQuery): Promise<LowStockResponseDto> {
+    const cacheKey = `telemetry:inventory:low-stock:limit=${query.limit}:offset=${query.offset}:threshold=${query.threshold ?? 'DEFAULT'}`;
+
+    return this.getOrSet(cacheKey, async () => {
+      const thresholdExpr =
+        query.threshold === null
+          ? sql`il.low_stock_threshold`
+          : sql`${query.threshold}::int`;
+
+      const [countResult, rowsResult] = await Promise.all([
+        sql<{ total: number }>`
+          SELECT COUNT(*)::int AS total
+          FROM inventory_levels il
+          INNER JOIN inventory_items ii
+            ON ii.shopify_inventory_item_id = il.shopify_inventory_item_id
+          WHERE ii.tracked = true
+            AND il.available <= ${thresholdExpr}
+        `.execute(this.database.db),
+        sql<LowStockItemRow>`
+          SELECT
+            il.shopify_inventory_item_id::text AS shopify_inventory_item_id,
+            il.shopify_location_id::text AS shopify_location_id,
+            il.location_name,
+            ii.sku,
+            ii.product_title,
+            ii.variant_title,
+            il.available,
+            il.low_stock_threshold,
+            ii.tracked,
+            il.shopify_updated_at
+          FROM inventory_levels il
+          INNER JOIN inventory_items ii
+            ON ii.shopify_inventory_item_id = il.shopify_inventory_item_id
+          WHERE ii.tracked = true
+            AND il.available <= ${thresholdExpr}
+          ORDER BY
+            il.available ASC,
+            il.shopify_inventory_item_id ASC,
+            il.shopify_location_id ASC
+          LIMIT ${query.limit}
+          OFFSET ${query.offset}
+        `.execute(this.database.db),
+      ]);
+
+      return {
+        limit: query.limit,
+        offset: query.offset,
+        threshold: query.threshold,
+        total: countResult.rows[0]?.total ?? 0,
+        items: rowsResult.rows.map((row) => ({
+          shopifyInventoryItemId: row.shopify_inventory_item_id,
+          shopifyLocationId: row.shopify_location_id,
+          locationName: row.location_name,
+          sku: row.sku,
+          productTitle: row.product_title,
+          variantTitle: row.variant_title,
+          available: row.available,
+          lowStockThreshold: row.low_stock_threshold,
+          tracked: row.tracked,
+          shopifyUpdatedAt: row.shopify_updated_at
+            ? row.shopify_updated_at.toISOString()
+            : null,
         })),
       };
     });

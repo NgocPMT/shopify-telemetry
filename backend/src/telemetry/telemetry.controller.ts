@@ -8,10 +8,12 @@ import {
 } from '@nestjs/swagger';
 import {
   DailyRevenueResponseDto,
+  LowStockResponseDto,
   TelemetryOrdersResponseDto,
   TelemetrySummaryDto,
 } from './telemetry.dto.js';
 import {
+  parseLowStockQuery,
   parseOrdersTelemetryQuery,
   parseTelemetryWindowQuery,
 } from './telemetry.query.js';
@@ -127,5 +129,42 @@ export class TelemetryController {
       includeTest,
     });
     return this.telemetryService.getOrders(params);
+  }
+
+  @Get('inventory/low-stock')
+  @ApiOperation({
+    summary: 'Get tracked inventory items at or below low-stock threshold',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: 'Page size (1-100, default 50)',
+  })
+  @ApiQuery({
+    name: 'offset',
+    required: false,
+    type: Number,
+    description: 'Pagination offset (>= 0, default 0)',
+  })
+  @ApiQuery({
+    name: 'threshold',
+    required: false,
+    type: Number,
+    description:
+      'Optional available quantity threshold override (>= 0; defaults to per-row threshold)',
+  })
+  @ApiOkResponse({
+    description: 'Low-stock inventory alerts',
+    type: LowStockResponseDto,
+  })
+  @ApiBadRequestResponse({ description: 'Invalid query parameters' })
+  async getLowStock(
+    @Query('limit') limit?: unknown,
+    @Query('offset') offset?: unknown,
+    @Query('threshold') threshold?: unknown,
+  ): Promise<LowStockResponseDto> {
+    const params = parseLowStockQuery({ limit, offset, threshold });
+    return this.telemetryService.getLowStock(params);
   }
 }

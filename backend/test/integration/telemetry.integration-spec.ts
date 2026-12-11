@@ -441,4 +441,119 @@ describe('TelemetryController (integration)', () => {
     expect(pastEndRes.body.total).toBe(3);
     expect(pastEndRes.body.items).toEqual([]);
   });
+
+  it('GET /api/telemetry/inventory/low-stock excludes untracked items, sorts negative first, and respects threshold override', async () => {
+    const updatedAt = new Date('2026-12-10T12:00:00.000Z');
+
+    await database.db
+      .insertInto('inventory_items')
+      .values([
+        {
+          shopify_inventory_item_id: '7001',
+          sku: 'SKU-OVERSOLD',
+          product_title: 'Oversold Tee',
+          variant_title: 'M',
+          tracked: true,
+          requires_shipping: true,
+          shopify_updated_at: updatedAt,
+        },
+        {
+          shopify_inventory_item_id: '7002',
+          sku: 'SKU-LOW',
+          product_title: 'Low Mug',
+          variant_title: 'Default',
+          tracked: true,
+          requires_shipping: true,
+          shopify_updated_at: updatedAt,
+        },
+        {
+          shopify_inventory_item_id: '7003',
+          sku: 'SKU-HEALTHY',
+          product_title: 'Healthy Hat',
+          variant_title: 'One Size',
+          tracked: true,
+          requires_shipping: true,
+          shopify_updated_at: updatedAt,
+        },
+        {
+          shopify_inventory_item_id: '7004',
+          sku: 'SKU-UNTRACKED',
+          product_title: 'Digital Gift',
+          variant_title: null,
+          tracked: false,
+          requires_shipping: false,
+          shopify_updated_at: updatedAt,
+        },
+      ])
+      .execute();
+
+    await database.db
+      .insertInto('inventory_levels')
+      .values([
+        {
+          shopify_inventory_item_id: '7001',
+          shopify_location_id: '100',
+          location_name: 'Main Warehouse',
+          available: -2,
+          low_stock_threshold: 10,
+          shopify_updated_at: updatedAt,
+        },
+        {
+          shopify_inventory_item_id: '7002',
+          shopify_location_id: '100',
+          location_name: 'Main Warehouse',
+          available: 5,
+          low_stock_threshold: 10,
+          shopify_updated_at: updatedAt,
+        },
+        {
+          shopify_inventory_item_id: '7003',
+          shopify_location_id: '100',
+          location_name: 'Main Warehouse',
+          available: 25,
+          low_stock_threshold: 10,
+          shopify_updated_at: updatedAt,
+        },
+        {
+          shopify_inventory_item_id: '7004',
+          shopify_location_id: '100',
+          location_name: 'Main Warehouse',
+          available: 0,
+          low_stock_threshold: 10,
+          shopify_updated_at: updatedAt,
+        },
+      ])
+      .execute();
+
+    const defaultRes = await request(app.getHttpServer())
+      .get('/api/telemetry/inventory/low-stock')
+      .expect(200);
+
+    expect(defaultRes.body.threshold).toBeNull();
+    expect(defaultRes.body.total).toBe(2);
+    expect(defaultRes.body.items).toHaveLength(2);
+    expect(defaultRes.body.items[0]).toMatchObject({
+      shopifyInventoryItemId: '7001',
+      sku: 'SKU-OVERSOLD',
+      available: -2,
+      lowStockThreshold: 10,
+      tracked: true,
+    });
+    expect(defaultRes.body.items[1]).toMatchObject({
+      shopifyInventoryItemId: '7002',
+      sku: 'SKU-LOW',
+      available: 5,
+      lowStockThreshold: 10,
+      tracked: true,
+    });
+
+    const zeroThresholdRes = await request(app.getHttpServer())
+      .get('/api/telemetry/inventory/low-stock?threshold=0')
+      .expect(200);
+
+    expect(zeroThresholdRes.body.threshold).toBe(0);
+    expect(zeroThresholdRes.body.total).toBe(1);
+    expect(zeroThresholdRes.body.items).toHaveLength(1);
+    expect(zeroThresholdRes.body.items[0].shopifyInventoryItemId).toBe('7001');
+  });
 });

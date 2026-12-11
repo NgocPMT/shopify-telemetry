@@ -12,6 +12,12 @@ export interface OrdersTelemetryQuery {
   includeTest: boolean;
 }
 
+export interface LowStockQuery {
+  limit: number;
+  offset: number;
+  threshold: number | null;
+}
+
 /** Parses an optional integer query parameter within [min, max]. */
 export function parseIntQuery(
   raw: unknown,
@@ -131,6 +137,54 @@ export function parseOrdersTelemetryQuery(query: {
     includeTest: parseBooleanQuery(query.includeTest, {
       name: 'includeTest',
       defaultValue: true,
+    }),
+  };
+}
+
+/** Parses an optional integer query parameter, returning null when omitted or blank. */
+export function parseOptionalIntQuery(
+  raw: unknown,
+  opts: { name: string; min: number; max: number },
+): number | null {
+  if (raw === undefined) {
+    return null;
+  }
+  if (typeof raw !== 'string') {
+    throw new BadRequestException(`${opts.name} must be an integer`);
+  }
+  if (raw.trim() === '') {
+    return null;
+  }
+
+  return parseIntQuery(raw, {
+    ...opts,
+    defaultValue: opts.min,
+  });
+}
+
+/** Parses pagination and threshold override parameters for low-stock alerts. */
+export function parseLowStockQuery(query: {
+  limit?: unknown;
+  offset?: unknown;
+  threshold?: unknown;
+}): LowStockQuery {
+  return {
+    limit: parseIntQuery(query.limit, {
+      name: 'limit',
+      defaultValue: 50,
+      min: 1,
+      max: 100,
+    }),
+    offset: parseIntQuery(query.offset, {
+      name: 'offset',
+      defaultValue: 0,
+      min: 0,
+      max: 1_000_000,
+    }),
+    threshold: parseOptionalIntQuery(query.threshold, {
+      name: 'threshold',
+      min: 0,
+      max: 1_000_000,
     }),
   };
 }

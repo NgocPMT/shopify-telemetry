@@ -123,4 +123,41 @@ describe('TelemetryController', () => {
     );
     expect(getOrdersMock).not.toHaveBeenCalled();
   });
+
+  it('delegates /inventory/low-stock with parsed query params to TelemetryService', async () => {
+    const lowStockResult = {
+      limit: 50,
+      offset: 0,
+      threshold: 0,
+      total: 0,
+      items: [],
+    };
+    const getLowStockMock = vi.fn().mockResolvedValue(lowStockResult);
+    const service = {
+      getLowStock: getLowStockMock,
+    } as unknown as TelemetryService;
+
+    const controller = new TelemetryController(service);
+    await expect(controller.getLowStock('15', '2', '0')).resolves.toEqual(
+      lowStockResult,
+    );
+    expect(getLowStockMock).toHaveBeenCalledWith({
+      limit: 15,
+      offset: 2,
+      threshold: 0,
+    });
+  });
+
+  it('rejects invalid query params on /inventory/low-stock before calling service', async () => {
+    const getLowStockMock = vi.fn();
+    const service = {
+      getLowStock: getLowStockMock,
+    } as unknown as TelemetryService;
+    const controller = new TelemetryController(service);
+
+    await expect(controller.getLowStock('50', '0', '-1')).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(getLowStockMock).not.toHaveBeenCalled();
+  });
 });
