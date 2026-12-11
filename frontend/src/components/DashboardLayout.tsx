@@ -1,12 +1,16 @@
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowRightIcon from '@mui/icons-material/KeyboardArrowRight';
 import MenuIcon from '@mui/icons-material/Menu';
 import ReceiptLongOutlinedIcon from '@mui/icons-material/ReceiptLongOutlined';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import StorefrontIcon from '@mui/icons-material/Storefront';
 import AppBar from '@mui/material/AppBar';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Chip from '@mui/material/Chip';
+import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -28,30 +32,40 @@ import type { TelemetryDays } from './dashboardFilters.ts';
 
 type ApiStatus = 'checking' | 'online' | 'offline';
 
-const NAV_ITEMS = [
-  {
-    label: 'Overview',
-    to: '/',
-    icon: <DashboardIcon fontSize="small" />,
-    end: true,
-  },
+const DATA_FEED_ITEMS = [
   {
     label: 'Orders',
     to: '/orders',
     icon: <ReceiptLongOutlinedIcon fontSize="small" />,
-    end: false,
   },
   {
     label: 'Low-Stock Inventory',
     to: '/low-stock',
     icon: <Inventory2OutlinedIcon fontSize="small" />,
-    end: false,
   },
 ];
 
-/** Persistent dark-sidebar + white-header shell for telemetry dashboard routes. */
+const NAV_ITEM_SX = {
+  borderRadius: 1.5,
+  mb: 0.5,
+  color: '#B8BECB',
+  '&:hover': {
+    bgcolor: 'rgba(255, 255, 255, 0.05)',
+    color: '#FFFFFF',
+  },
+  '&.active': {
+    bgcolor: 'rgba(255, 255, 255, 0.08)',
+    color: '#0A8FDC',
+    '& .MuiListItemIcon-root': {
+      color: '#0A8FDC',
+    },
+  },
+} as const;
+
+/** Persistent Crema-style dark-sidebar and white-header shell for telemetry routes. */
 export function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [dashboardsOpen, setDashboardsOpen] = useState(true);
   const [days, setDays] = useState<TelemetryDays>(30);
   const [includeTest, setIncludeTest] = useState(true);
   const [refreshTick, setRefreshTick] = useState(0);
@@ -102,71 +116,134 @@ export function DashboardLayout() {
           alignItems: 'center',
           gap: 1.5,
           px: 2.5,
-          py: 2.25,
+          py: 2,
         }}
       >
-        <Box
+        <Avatar
           sx={{
-            width: 36,
-            height: 36,
-            borderRadius: 2,
-            bgcolor: 'primary.main',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: 'common.white',
+            width: 38,
+            height: 38,
+            bgcolor: '#F09E2C',
+            color: '#FFFFFF',
+            fontWeight: 600,
+            fontSize: '1rem',
           }}
         >
-          <StorefrontIcon fontSize="small" />
-        </Box>
-        <Box>
+          S
+        </Avatar>
+        <Box sx={{ flexGrow: 1, minWidth: 0 }}>
           <Typography
-            variant="subtitle1"
-            sx={{ fontWeight: 700, color: '#FFFFFF', lineHeight: 1.2 }}
+            variant="subtitle2"
+            noWrap
+            sx={{ fontWeight: 600, color: '#FFFFFF', lineHeight: 1.25 }}
           >
-            Shopify Telemetry
+            Shopify Store
           </Typography>
-          <Typography variant="caption" sx={{ color: '#9CA3AF' }}>
-            Analytics Console
+          <Typography variant="caption" noWrap sx={{ color: '#9CA3AF' }}>
+            Telemetry Console
           </Typography>
         </Box>
+        <KeyboardArrowDownIcon fontSize="small" sx={{ color: '#9CA3AF' }} />
       </Box>
 
       <Divider sx={{ borderColor: 'rgba(255, 255, 255, 0.08)' }} />
 
       <Typography
         variant="overline"
-        sx={{ px: 2.5, pt: 2.5, pb: 1, color: '#9CA3AF', letterSpacing: 1 }}
+        sx={{
+          px: 2.5,
+          pt: 2.25,
+          pb: 0.75,
+          color: '#8E95A5',
+          fontSize: '0.7rem',
+          letterSpacing: 1,
+        }}
       >
-        Dashboards
+        APPLICATION
       </Typography>
 
-      <List sx={{ px: 1.5 }}>
-        {NAV_ITEMS.map((item) => (
+      <List sx={{ px: 1.5, py: 0 }}>
+        <ListItemButton
+          onClick={() => setDashboardsOpen((prev) => !prev)}
+          aria-expanded={dashboardsOpen}
+          sx={{
+            borderRadius: 1.5,
+            mb: 0.5,
+            color: '#E5E7EB',
+            '&:hover': {
+              bgcolor: 'rgba(255, 255, 255, 0.05)',
+            },
+          }}
+        >
+          <ListItemIcon sx={{ minWidth: 34, color: '#B8BECB' }}>
+            <DashboardIcon fontSize="small" />
+          </ListItemIcon>
+          <ListItemText
+            primary="Dashboards"
+            slotProps={{
+              primary: {
+                variant: 'body2',
+                sx: { fontWeight: 500 },
+              },
+            }}
+          />
+          {dashboardsOpen ? (
+            <KeyboardArrowDownIcon fontSize="small" sx={{ color: '#9CA3AF' }} />
+          ) : (
+            <KeyboardArrowRightIcon
+              fontSize="small"
+              sx={{ color: '#9CA3AF' }}
+            />
+          )}
+        </ListItemButton>
+
+        <Collapse in={dashboardsOpen} timeout="auto">
+          <List disablePadding>
+            <ListItemButton
+              component={NavLink}
+              to="/"
+              end
+              onClick={() => setMobileOpen(false)}
+              sx={{ ...NAV_ITEM_SX, pl: 6 }}
+            >
+              <ListItemText
+                primary="Overview"
+                slotProps={{
+                  primary: {
+                    variant: 'body2',
+                    sx: { fontWeight: 500 },
+                  },
+                }}
+              />
+            </ListItemButton>
+          </List>
+        </Collapse>
+      </List>
+
+      <Typography
+        variant="overline"
+        sx={{
+          px: 2.5,
+          pt: 2,
+          pb: 0.75,
+          color: '#8E95A5',
+          fontSize: '0.7rem',
+          letterSpacing: 1,
+        }}
+      >
+        DATA FEEDS
+      </Typography>
+
+      <List sx={{ px: 1.5, py: 0 }}>
+        {DATA_FEED_ITEMS.map((item) => (
           <ListItemButton
             key={item.to}
             component={NavLink}
             to={item.to}
-            end={item.end}
             onClick={() => setMobileOpen(false)}
-            sx={{
-              borderRadius: 2,
-              mb: 0.5,
-              color: '#D1D5DB',
-              '&:hover': {
-                bgcolor: 'rgba(255, 255, 255, 0.06)',
-                color: '#FFFFFF',
-              },
-              '&.active': {
-                bgcolor: 'primary.main',
-                color: '#FFFFFF',
-                '& .MuiListItemIcon-root': {
-                  color: '#FFFFFF',
-                },
-              },
-            }}
+            sx={NAV_ITEM_SX}
           >
-            <ListItemIcon sx={{ minWidth: 36, color: '#9CA3AF' }}>
+            <ListItemIcon sx={{ minWidth: 34, color: '#8E95A5' }}>
               {item.icon}
             </ListItemIcon>
             <ListItemText
@@ -245,7 +322,7 @@ export function DashboardLayout() {
         }}
       >
         <AppBar position="sticky" color="inherit">
-          <Toolbar sx={{ gap: 1.5, flexWrap: 'wrap', py: 1 }}>
+          <Toolbar sx={{ gap: 1.5, flexWrap: 'wrap', minHeight: 64 }}>
             <IconButton
               color="inherit"
               edge="start"
@@ -256,12 +333,32 @@ export function DashboardLayout() {
               <MenuIcon />
             </IconButton>
 
-            <Chip
-              size="small"
-              label={statusChip.label}
-              color={statusChip.color}
-              variant="outlined"
-            />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box
+                sx={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 1.5,
+                  bgcolor: 'secondary.main',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'common.white',
+                }}
+              >
+                <StorefrontIcon sx={{ fontSize: 18 }} />
+              </Box>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: 700,
+                  letterSpacing: 0.3,
+                  color: 'text.primary',
+                }}
+              >
+                Shopify Telemetry
+              </Typography>
+            </Box>
 
             <Box sx={{ flexGrow: 1 }} />
 
@@ -290,6 +387,25 @@ export function DashboardLayout() {
                 typography: { variant: 'body2' },
               }}
               sx={{ mr: 0 }}
+            />
+
+            <Divider
+              orientation="vertical"
+              flexItem
+              sx={{ display: { xs: 'none', sm: 'block' }, my: 1.5 }}
+            />
+
+            <Chip
+              size="small"
+              label={statusChip.label}
+              color={statusChip.color}
+              variant="outlined"
+            />
+
+            <Divider
+              orientation="vertical"
+              flexItem
+              sx={{ display: { xs: 'none', sm: 'block' }, my: 1.5 }}
             />
 
             <IconButton
