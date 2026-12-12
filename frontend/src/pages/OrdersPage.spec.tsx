@@ -161,22 +161,11 @@ describe('OrdersPage', () => {
     });
   });
 
-  it('reacts to Include Test Orders toggle and Refresh button', async () => {
+  it('reacts to Refresh button', async () => {
     const fetchMock = mockOrdersApi();
     renderOrdersRoute();
 
     expect(await screen.findByText('#1001')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Go to next page' }));
-    expect(await screen.findByText('#1021')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('switch', { name: 'Include Test Orders' }));
-
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith(
-        '/api/telemetry/orders?limit=20&offset=0&includeTest=false',
-        expect.objectContaining({ signal: expect.any(AbortSignal) }),
-      );
-    });
 
     const callCountBeforeRefresh = fetchMock.mock.calls.length;
     fireEvent.click(screen.getByRole('button', { name: 'Refresh telemetry' }));

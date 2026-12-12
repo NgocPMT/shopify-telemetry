@@ -123,7 +123,7 @@ const ORDER_COLUMNS: AppColumn<TelemetryOrderItemDto>[] = [
 
 /** Paginated orders telemetry page with financial status filtering. */
 export function OrdersPage() {
-  const { includeTest, refreshTick } = useDashboardFilters();
+  const { refreshTick } = useDashboardFilters();
   const [financialStatus, setFinancialStatus] = useState<string>('');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(20);
@@ -131,10 +131,6 @@ export function OrdersPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    setPage(0);
-  }, [includeTest]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -145,7 +141,7 @@ export function OrdersPage() {
         limit: rowsPerPage,
         offset: page * rowsPerPage,
         financialStatus: financialStatus || null,
-        includeTest,
+        includeTest: true,
       },
       controller.signal,
     )
@@ -171,7 +167,7 @@ export function OrdersPage() {
     return () => {
       controller.abort();
     };
-  }, [financialStatus, includeTest, page, refreshTick, rowsPerPage]);
+  }, [financialStatus, page, refreshTick, rowsPerPage]);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>

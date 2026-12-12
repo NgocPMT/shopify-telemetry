@@ -7,12 +7,12 @@ import { DashboardLayout } from './DashboardLayout.tsx';
 import { useDashboardFilters } from './dashboardFilters.ts';
 
 function FilterProbe({ label }: { label: string }) {
-  const { days, includeTest, refreshTick } = useDashboardFilters();
+  const { days, refreshTick } = useDashboardFilters();
   return (
     <div>
       <h1>{label}</h1>
       <span data-testid="filter-state">
-        {`${days}|${String(includeTest)}|${refreshTick}`}
+        {`${days}|${refreshTick}`}
       </span>
     </div>
   );
@@ -98,18 +98,17 @@ describe('DashboardLayout', () => {
     );
 
     renderWithLayout('/');
-    expect(screen.getByTestId('filter-state')).toHaveTextContent('7|true|0');
+    expect(screen.getByTestId('filter-state')).toHaveTextContent('7|0');
 
     fireEvent.click(screen.getByRole('button', { name: '30d' }));
-    expect(screen.getByTestId('filter-state')).toHaveTextContent('30|true|0');
+    expect(screen.getByTestId('filter-state')).toHaveTextContent('30|0');
 
-    fireEvent.click(
-      screen.getByRole('switch', { name: 'Include Test Orders' }),
-    );
-    expect(screen.getByTestId('filter-state')).toHaveTextContent('30|false|0');
+    expect(
+      screen.queryByRole('switch', { name: 'Include Test Orders' }),
+    ).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh telemetry' }));
-    expect(screen.getByTestId('filter-state')).toHaveTextContent('30|false|1');
+    expect(screen.getByTestId('filter-state')).toHaveTextContent('30|1');
 
     fireEvent.click(screen.getByRole('link', { name: 'Orders' }));
     expect(screen.getByRole('heading', { name: 'Orders' })).toBeInTheDocument();

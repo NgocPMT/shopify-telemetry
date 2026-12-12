@@ -19,7 +19,7 @@ import { RevenueTrendChart } from '../components/overview/RevenueTrendChart.tsx'
 
 /** Main telemetry overview dashboard querying summary, daily revenue, and pipeline health. */
 export function OverviewPage() {
-  const { days, includeTest, refreshTick } = useDashboardFilters();
+  const { days, refreshTick } = useDashboardFilters();
   const [summary, setSummary] = useState<TelemetrySummaryDto | null>(null);
   const [series, setSeries] = useState<DailyRevenuePointDto[]>([]);
   const [pipeline, setPipeline] = useState<PipelineHealthResponseDto | null>(
@@ -32,8 +32,8 @@ export function OverviewPage() {
     const controller = new AbortController();
 
     Promise.all([
-      fetchTelemetrySummary({ days, includeTest }, controller.signal),
-      fetchDailyRevenue({ days, includeTest }, controller.signal),
+      fetchTelemetrySummary({ days, includeTest: true }, controller.signal),
+      fetchDailyRevenue({ days, includeTest: true }, controller.signal),
       fetchPipelineHealth({ failedLimit: 5 }, controller.signal),
     ])
       .then(([summaryRes, dailyRes, pipelineRes]) => {
@@ -59,7 +59,7 @@ export function OverviewPage() {
     return () => {
       controller.abort();
     };
-  }, [days, includeTest, refreshTick]);
+  }, [days, refreshTick]);
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
