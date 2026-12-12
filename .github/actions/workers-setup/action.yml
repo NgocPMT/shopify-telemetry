@@ -1,0 +1,21 @@
+name: Workers Setup
+description: Set up Python, uv, and install worker dependencies with caching
+runs:
+  using: composite
+  steps:
+    - name: Setup uv and Python
+      uses: astral-sh/setup-uv@v5
+      with:
+        python-version: '3.14'
+        enable-cache: true
+
+    - name: Install worker dependencies
+      shell: bash
+      run: |
+        set -euo pipefail
+        for pyproject in workers/*/pyproject.toml; do
+          [ -f "$pyproject" ] || continue
+          worker_dir="$(dirname "$pyproject")"
+          echo "Syncing dependencies in $worker_dir..."
+          (cd "$worker_dir" && uv sync)
+        done

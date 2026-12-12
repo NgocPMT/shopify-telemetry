@@ -1,0 +1,15 @@
+name: Workers Unit Tests
+description: Run pytest unit test suite for Python workers
+runs:
+  using: composite
+  steps:
+    - name: Run unit tests
+      shell: bash
+      run: |
+        set -euo pipefail
+        for pyproject in workers/*/pyproject.toml; do
+          [ -f "$pyproject" ] || continue
+          worker_dir="$(dirname "$pyproject")"
+          echo "Testing $worker_dir..."
+          (cd "$worker_dir" && uv run pytest)
+        done

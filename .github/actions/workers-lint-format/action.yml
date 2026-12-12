@@ -1,0 +1,19 @@
+name: Workers Lint & Format
+description: Run Ruff linter and formatter checks on Python workers
+runs:
+  using: composite
+  steps:
+    - name: Run Ruff lint and format checks
+      shell: bash
+      run: |
+        set -euo pipefail
+        for pyproject in workers/*/pyproject.toml; do
+          [ -f "$pyproject" ] || continue
+          worker_dir="$(dirname "$pyproject")"
+          echo "Checking $worker_dir..."
+          (
+            cd "$worker_dir"
+            uv run ruff check .
+            uv run ruff format --check .
+          )
+        done
