@@ -48,3 +48,26 @@ A single-tenant Shopify app that collects store orders, refunds, and inventory u
 * Multi-server high availability (runs on a single EC2 instance to keep costs low)
 
 * Order fulfillment, shipping label generation, or pushing data back to Shopify
+
+## Frontend CD Setup
+
+Merges to `main` that pass **Frontend CI** automatically trigger [`.github/workflows/frontend-cd.yml`](.github/workflows/frontend-cd.yml), build the frontend bundle, and pause at the `production` GitHub Environment until at least one reviewer approves deployment to S3 and CloudFront.
+
+1. **Provision the IAM deploy user and inspect Terraform outputs:**
+   ```bash
+   cd infra
+   terraform apply
+   terraform output
+   ```
+2. **Create IAM access keys:** In AWS IAM, generate an access key for the user reported by `frontend_cd_iam_user_name`.
+3. **Configure the `production` GitHub Environment** (`Settings → Environments → New environment` → `production`):
+   * **Required reviewers:** Add at least 1 reviewer.
+   * **Deployment branches and tags:** Restrict to `Selected branches and tags` → `main`.
+   * **Environment secrets:**
+     * `AWS_ACCESS_KEY_ID`
+     * `AWS_SECRET_ACCESS_KEY`
+   * **Environment variables:**
+     * `AWS_REGION` (e.g., `ap-southeast-2`)
+     * `S3_BUCKET` (from `terraform output -raw frontend_bucket_name`)
+     * `CLOUDFRONT_DIST_ID` (from `terraform output -raw cloudfront_distribution_id`)
+     * `DOMAIN_NAME` (optional, defaults to `emercard.id.vn`)
