@@ -11,6 +11,7 @@ describe('TelemetryController', () => {
       currency: 'USD',
       orderCount: 2,
       cancelledOrderCount: 0,
+      refundedOrderCount: 0,
       grossTotalAmount: '100.00',
       paidAmount: '100.00',
       refundedAmount: '0.00',

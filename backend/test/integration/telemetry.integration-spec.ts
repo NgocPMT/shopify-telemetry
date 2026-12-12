@@ -54,6 +54,7 @@ describe('TelemetryController (integration)', () => {
       currency: null,
       orderCount: 0,
       cancelledOrderCount: 0,
+      refundedOrderCount: 0,
       grossTotalAmount: '0.00',
       paidAmount: '0.00',
       refundedAmount: '0.00',
@@ -187,6 +188,7 @@ describe('TelemetryController (integration)', () => {
       currency: 'USD',
       orderCount: 2,
       cancelledOrderCount: 1,
+      refundedOrderCount: 0,
       grossTotalAmount: '150.00',
       paidAmount: '150.00',
       refundedAmount: '20.00',
@@ -208,6 +210,7 @@ describe('TelemetryController (integration)', () => {
       includeTest: false,
       orderCount: 1,
       cancelledOrderCount: 0,
+      refundedOrderCount: 0,
       grossTotalAmount: '100.00',
       netRevenueAmount: '80.00',
     });
