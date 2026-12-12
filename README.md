@@ -71,3 +71,26 @@ Merges to `main` that pass **Frontend CI** automatically trigger [`.github/workf
      * `S3_BUCKET` (from `terraform output -raw frontend_bucket_name`)
      * `CLOUDFRONT_DIST_ID` (from `terraform output -raw cloudfront_distribution_id`)
      * `DOMAIN_NAME` (optional, defaults to `emercard.id.vn`)
+
+## Backend CD Setup
+
+Merges to `main` that pass **Backend CI** automatically trigger [`.github/workflows/backend-cd.yml`](.github/workflows/backend-cd.yml), build the `linux/arm64` Docker image, and pause at the `backend-production` GitHub Environment until at least one reviewer approves pushing to ECR and rolling out to K3s via SSM.
+
+1. **Provision the IAM deploy user and inspect Terraform outputs:**
+   ```bash
+   cd infra
+   terraform apply
+   terraform output
+   ```
+2. **Create IAM access keys:** In AWS IAM, generate an access key for the user reported by `backend_cd_iam_user_name`.
+3. **Configure the `backend-production` GitHub Environment** (`Settings → Environments → New environment` → `backend-production`):
+   * **Required reviewers:** Add at least 1 reviewer.
+   * **Deployment branches and tags:** Restrict to `Selected branches and tags` → `main`.
+   * **Environment secrets:**
+     * `AWS_ACCESS_KEY_ID`
+     * `AWS_SECRET_ACCESS_KEY`
+   * **Environment variables:**
+     * `AWS_REGION` (e.g., `ap-southeast-2`)
+     * `ECR_REPO` (from `terraform output -raw ecr_repository_name`)
+     * `EC2_INSTANCE_ID` (from `terraform output -raw backend_ec2_instance_id`)
+     * `DOMAIN_NAME` (optional, defaults to `emercard.id.vn`)

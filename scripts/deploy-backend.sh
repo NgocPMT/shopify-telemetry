@@ -5,6 +5,8 @@ REPO_ROOT="$(git rev-parse --show-toplevel)"
 AWS_REGION="${AWS_REGION:-ap-southeast-2}"
 ECR_REPO="${ECR_REPO:-shopify-telemetry-backend}"
 IMAGE_TAG="${IMAGE_TAG:-$(git -C "$REPO_ROOT" rev-parse --short HEAD)}"
+BUILD_IMAGE="${BUILD_IMAGE:-true}"
+IMAGE_ARCHIVE="${IMAGE_ARCHIVE:-}"
 AWS_ACCOUNT_ID="${AWS_ACCOUNT_ID:-$(aws sts get-caller-identity --query Account --output text)}"
 ECR_REGISTRY="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
 IMAGE_URI="${ECR_REGISTRY}/${ECR_REPO}:${IMAGE_TAG}"
@@ -24,12 +26,30 @@ echo "==> Logging in to ECR ($ECR_REGISTRY)..."
 aws ecr get-login-password --region "$AWS_REGION" \
   | docker login --username AWS --password-stdin "$ECR_REGISTRY"
 
-echo "==> Building and pushing $IMAGE_URI (linux/arm64)..."
-docker buildx build \
-  --platform linux/arm64 \
-  --push \
-  -t "$IMAGE_URI" \
-  "$REPO_ROOT/backend"
+if [ "$BUILD_IMAGE" = "true" ]; then
+  echo "==> Building and pushing $IMAGE_URI (linux/arm64)..."
+  docker buildx build \
+    --platform linux/arm64 \
+    --push \
+    -t "$IMAGE_URI" \
+    "$REPO_ROOT/backend"
+else
+  if [ -z "$IMAGE_ARCHIVE" ] || [ ! -f "$IMAGE_ARCHIVE" ]; then
+    echo "Error: IMAGE_ARCHIVE must point to an existing image tarball when BUILD_IMAGE=false." >&2
+    exit 1
+  fi
+
+  echo "==> Loading pre-built image from $IMAGE_ARCHIVE..."
+  LOADED_IMAGE="$(docker load -i "$IMAGE_ARCHIVE" | sed -n 's/^Loaded image: //p' | tail -n 1)"
+  if [ -z "$LOADED_IMAGE" ]; then
+    echo "Error: Could not determine loaded image reference from $IMAGE_ARCHIVE." >&2
+    exit 1
+  fi
+
+  echo "==> Tagging and pushing $IMAGE_URI..."
+  docker tag "$LOADED_IMAGE" "$IMAGE_URI"
+  docker push "$IMAGE_URI"
+fi
 
 echo "==> Rendering K8s manifests..."
 DEPLOY_B64="$(sed "s|\${IMAGE_URI}|${IMAGE_URI}|g" "$REPO_ROOT/k8s/deployment.yaml" | base64 -w0)"
