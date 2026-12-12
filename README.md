@@ -51,7 +51,7 @@ A single-tenant Shopify app that collects store orders, refunds, and inventory u
 
 ## Frontend CD Setup
 
-Merges to `main` that pass **Frontend CI** automatically trigger [`.github/workflows/frontend-cd.yml`](.github/workflows/frontend-cd.yml), build the frontend bundle, and pause at the `production` GitHub Environment until at least one reviewer approves deployment to S3 and CloudFront.
+Merges to `main` that pass **Frontend CI** automatically trigger [`.github/workflows/frontend-cd.yml`](.github/workflows/frontend-cd.yml), build the frontend bundle, and pause at the `frontend-production` GitHub Environment until at least one reviewer approves deployment to S3 and CloudFront.
 
 1. **Provision the IAM deploy user and inspect Terraform outputs:**
    ```bash
@@ -60,7 +60,7 @@ Merges to `main` that pass **Frontend CI** automatically trigger [`.github/workf
    terraform output
    ```
 2. **Create IAM access keys:** In AWS IAM, generate an access key for the user reported by `frontend_cd_iam_user_name`.
-3. **Configure the `production` GitHub Environment** (`Settings → Environments → New environment` → `production`):
+3. **Configure the `frontend-production` GitHub Environment** (`Settings → Environments → New environment` → `frontend-production`):
    * **Required reviewers:** Add at least 1 reviewer.
    * **Deployment branches and tags:** Restrict to `Selected branches and tags` → `main`.
    * **Environment secrets:**
