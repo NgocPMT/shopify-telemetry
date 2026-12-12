@@ -108,13 +108,11 @@ def test_process_inventory_item_upserts_with_stale_guard_and_title_coalesce() ->
     assert "ON CONFLICT (shopify_inventory_item_id) DO UPDATE SET" in sql
     assert (
         "COALESCE(\n        EXCLUDED.product_title, "
-        "public.inventory_items.product_title\n    )"
-        in sql
+        "public.inventory_items.product_title\n    )" in sql
     )
     assert (
         "COALESCE(\n        EXCLUDED.variant_title, "
-        "public.inventory_items.variant_title\n    )"
-        in sql
+        "public.inventory_items.variant_title\n    )" in sql
     )
     assert (
         "WHERE public.inventory_items.shopify_updated_at <= EXCLUDED.shopify_updated_at"
@@ -177,8 +175,7 @@ def test_process_inventory_level_upserts_with_stale_guard() -> None:
     )
     assert (
         "WHERE public.inventory_levels.shopify_updated_at "
-        "<= EXCLUDED.shopify_updated_at"
-        in sql
+        "<= EXCLUDED.shopify_updated_at" in sql
     )
     assert params == (
         808950810,
@@ -233,9 +230,7 @@ def test_inventory_level_fk_violation_propagates_for_sqs_retry(
 
     assert result == {"batchItemFailures": [{"itemIdentifier": "msg-inv-fk-1"}]}
     assert fake_conn.rollbacks == 1
-    assert any(
-        "SET status = 'failed'" in sql for sql, _ in fake_conn.executed
-    )
+    assert any("SET status = 'failed'" in sql for sql, _ in fake_conn.executed)
 
 
 def test_handler_dispatches_inventory_topics(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -252,9 +247,9 @@ def test_handler_dispatches_inventory_topics(monkeypatch: pytest.MonkeyPatch) ->
         "raw/item-update.json": json.dumps(
             _sample_inventory_item_payload(sku="WIDGET-BLUE-L")
         ).encode("utf-8"),
-        "raw/level-update.json": json.dumps(
-            _sample_inventory_level_payload()
-        ).encode("utf-8"),
+        "raw/level-update.json": json.dumps(_sample_inventory_level_payload()).encode(
+            "utf-8"
+        ),
     }
 
     s3_client = MagicMock()

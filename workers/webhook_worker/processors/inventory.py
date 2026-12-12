@@ -65,9 +65,7 @@ def process_inventory_item_webhook(
     sku = payload.get("sku")
     product_title = payload.get("product_title")
     variant_title = payload.get("variant_title")
-    tracked = (
-        bool(payload["tracked"]) if payload.get("tracked") is not None else True
-    )
+    tracked = bool(payload["tracked"]) if payload.get("tracked") is not None else True
     requires_shipping = (
         bool(payload["requires_shipping"])
         if payload.get("requires_shipping") is not None
@@ -102,9 +100,7 @@ def process_inventory_level_webhook(
     shopify_inventory_item_id = int(payload["inventory_item_id"])
     shopify_location_id = int(payload["location_id"])
     location_name = payload.get("location_name")
-    available = (
-        int(payload["available"]) if payload.get("available") is not None else 0
-    )
+    available = int(payload["available"]) if payload.get("available") is not None else 0
     shopify_updated_at = payload["updated_at"]
 
     with conn.cursor() as cur:
