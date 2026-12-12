@@ -15,6 +15,8 @@ from workers.webhook_worker.db import (
     mark_webhook_processed,
 )
 from workers.webhook_worker.processors import (
+    process_inventory_item_webhook,
+    process_inventory_level_webhook,
     process_order_webhook,
     process_refund_webhook,
 )
@@ -28,6 +30,9 @@ TOPIC_PROCESSORS: dict[str, TopicProcessor] = {
     "orders/updated": process_order_webhook,
     "orders/cancelled": process_order_webhook,
     "refunds/create": process_refund_webhook,
+    "inventory_items/create": process_inventory_item_webhook,
+    "inventory_items/update": process_inventory_item_webhook,
+    "inventory_levels/update": process_inventory_level_webhook,
 }
 
 
