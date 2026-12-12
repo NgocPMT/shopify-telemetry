@@ -22,6 +22,7 @@ function mockTelemetryFetch() {
             currency: 'USD',
             orderCount: 12,
             cancelledOrderCount: 0,
+            refundedOrderCount: 0,
             grossTotalAmount: '1200.00',
             paidAmount: '1200.00',
             refundedAmount: '0.00',

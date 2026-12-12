@@ -41,6 +41,7 @@ describe('App overview integration', () => {
                 currency: 'USD',
                 orderCount: days === 7 ? 15 : 84,
                 cancelledOrderCount: 1,
+                refundedOrderCount: 1,
                 grossTotalAmount: '4500.00',
                 paidAmount: '4300.00',
                 refundedAmount: '200.00',

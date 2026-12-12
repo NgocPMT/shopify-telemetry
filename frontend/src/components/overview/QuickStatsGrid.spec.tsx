@@ -11,6 +11,7 @@ const SAMPLE_SUMMARY: TelemetrySummaryDto = {
   currency: 'USD',
   orderCount: 142,
   cancelledOrderCount: 4,
+  refundedOrderCount: 3,
   grossTotalAmount: '18500.00',
   paidAmount: '17250.50',
   refundedAmount: '450.00',
@@ -33,7 +34,7 @@ describe('QuickStatsGrid', () => {
     expect(screen.getByText('Paid Amount')).toBeInTheDocument();
     expect(screen.getByText('$17,250.50')).toBeInTheDocument();
     expect(screen.getByText('Refunded Orders')).toBeInTheDocument();
-    expect(screen.getByText('$450.00')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
     expect(screen.getByText('Low-Stock Items')).toBeInTheDocument();
     expect(screen.getByText('7')).toBeInTheDocument();
   });

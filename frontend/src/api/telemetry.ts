@@ -10,6 +10,7 @@ export interface TelemetrySummaryDto {
   currency: string | null;
   orderCount: number;
   cancelledOrderCount: number;
+  refundedOrderCount: number;
   grossTotalAmount: string;
   paidAmount: string;
   refundedAmount: string;

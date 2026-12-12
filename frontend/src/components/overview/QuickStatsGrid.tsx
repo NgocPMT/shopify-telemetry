@@ -34,7 +34,7 @@ export function QuickStatsGrid({ summary, loading }: QuickStatsGridProps) {
         },
         {
           label: 'Refunded Orders',
-          value: formatCurrency(summary.refundedAmount, summary.currency),
+          value: formatInteger(summary.refundedOrderCount),
           bgcolor: '#3B358D',
           icon: <ReplayOutlinedIcon />,
         },
