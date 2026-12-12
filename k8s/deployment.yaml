@@ -55,6 +55,14 @@ spec:
                 secretKeyRef:
                   name: backend-secrets
                   key: SYNC_SECRET
+            - name: AWS_REGION
+              value: "ap-southeast-2"
+            - name: S3_RAW_EVENTS_BUCKET
+              value: "shopify-telemetry-raw-events-921315580542"
+            - name: SQS_QUEUE_URL
+              value: "https://sqs.ap-southeast-2.amazonaws.com/921315580542/shopify-telemetry-webhooks"
+            - name: SQS_DLQ_URL
+              value: "https://sqs.ap-southeast-2.amazonaws.com/921315580542/shopify-telemetry-webhooks-dlq"
           livenessProbe:
             httpGet:
               path: /api/health
