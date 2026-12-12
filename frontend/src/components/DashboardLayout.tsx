@@ -66,7 +66,7 @@ const NAV_ITEM_SX = {
 export function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dashboardsOpen, setDashboardsOpen] = useState(true);
-  const [days, setDays] = useState<TelemetryDays>(30);
+  const [days, setDays] = useState<TelemetryDays>(7);
   const [includeTest, setIncludeTest] = useState(true);
   const [refreshTick, setRefreshTick] = useState(0);
   const [apiStatus, setApiStatus] = useState<ApiStatus>('checking');

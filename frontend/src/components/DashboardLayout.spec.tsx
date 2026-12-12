@@ -98,18 +98,18 @@ describe('DashboardLayout', () => {
     );
 
     renderWithLayout('/');
-    expect(screen.getByTestId('filter-state')).toHaveTextContent('30|true|0');
-
-    fireEvent.click(screen.getByRole('button', { name: '7d' }));
     expect(screen.getByTestId('filter-state')).toHaveTextContent('7|true|0');
+
+    fireEvent.click(screen.getByRole('button', { name: '30d' }));
+    expect(screen.getByTestId('filter-state')).toHaveTextContent('30|true|0');
 
     fireEvent.click(
       screen.getByRole('switch', { name: 'Include Test Orders' }),
     );
-    expect(screen.getByTestId('filter-state')).toHaveTextContent('7|false|0');
+    expect(screen.getByTestId('filter-state')).toHaveTextContent('30|false|0');
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh telemetry' }));
-    expect(screen.getByTestId('filter-state')).toHaveTextContent('7|false|1');
+    expect(screen.getByTestId('filter-state')).toHaveTextContent('30|false|1');
 
     fireEvent.click(screen.getByRole('link', { name: 'Orders' }));
     expect(screen.getByRole('heading', { name: 'Orders' })).toBeInTheDocument();
