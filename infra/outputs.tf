@@ -27,3 +27,23 @@ output "backend_ec2_instance_id" {
   description = "EC2 instance ID running the backend K3s node"
   value       = aws_instance.backend.id
 }
+
+output "webhook_raw_events_bucket_name" {
+  description = "S3 bucket name storing raw Shopify webhook payloads"
+  value       = aws_s3_bucket.webhook_raw_events.bucket
+}
+
+output "webhook_sqs_queue_url" {
+  description = "Primary SQS queue URL for Shopify webhook processing"
+  value       = aws_sqs_queue.webhooks.url
+}
+
+output "webhook_sqs_dlq_url" {
+  description = "Dead-letter SQS queue URL for failed webhook deliveries"
+  value       = aws_sqs_queue.webhook_dlq.url
+}
+
+output "webhook_worker_lambda_name" {
+  description = "Lambda function name processing queued Shopify webhook events"
+  value       = aws_lambda_function.webhook_worker.function_name
+}

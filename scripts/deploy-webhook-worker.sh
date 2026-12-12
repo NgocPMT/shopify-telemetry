@@ -4,6 +4,7 @@ set -euo pipefail
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 AWS_REGION="${AWS_REGION:-ap-southeast-2}"
 LAMBDA_FUNCTION_NAME="${LAMBDA_FUNCTION_NAME:-shopify-telemetry-webhook-worker}"
+LAMBDA_HANDLER="${LAMBDA_HANDLER:-workers.webhook_worker.handler.lambda_handler}"
 PYTHON_VERSION="${PYTHON_VERSION:-3.14}"
 TARGET_PLATFORM="${TARGET_PLATFORM:-aarch64-manylinux2014}"
 BUILD_ONLY=false
@@ -59,6 +60,16 @@ aws lambda update-function-code \
   --zip-file "fileb://$ZIP_PATH"
 
 echo "==> Waiting for Lambda function update to complete..."
+aws lambda wait function-updated \
+  --region "$AWS_REGION" \
+  --function-name "$LAMBDA_FUNCTION_NAME"
+
+echo "==> Ensuring Lambda handler is set to $LAMBDA_HANDLER..."
+aws lambda update-function-configuration \
+  --region "$AWS_REGION" \
+  --function-name "$LAMBDA_FUNCTION_NAME" \
+  --handler "$LAMBDA_HANDLER" >/dev/null
+
 aws lambda wait function-updated \
   --region "$AWS_REGION" \
   --function-name "$LAMBDA_FUNCTION_NAME"

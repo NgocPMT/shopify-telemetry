@@ -54,6 +54,36 @@ resource "aws_iam_role_policy_attachment" "ecr_pull" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPullOnly"
 }
 
+data "aws_iam_policy_document" "ec2_webhook_ingest" {
+  statement {
+    sid    = "AllowWebhookRawEventsAndQueue"
+    effect = "Allow"
+    actions = [
+      "s3:PutObject",
+      "s3:GetObject",
+      "sqs:SendMessage",
+      "sqs:GetQueueAttributes",
+    ]
+    resources = [
+      aws_sqs_queue.webhooks.arn,
+      "${aws_s3_bucket.webhook_raw_events.arn}/*",
+    ]
+  }
+
+  statement {
+    sid       = "AllowWebhookDLQInspect"
+    effect    = "Allow"
+    actions   = ["sqs:GetQueueAttributes"]
+    resources = [aws_sqs_queue.webhook_dlq.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "ec2_webhook_ingest" {
+  name   = "${var.project_name}-backend-webhook-ingest"
+  role   = aws_iam_role.ec2_backend.name
+  policy = data.aws_iam_policy_document.ec2_webhook_ingest.json
+}
+
 resource "aws_iam_instance_profile" "ec2_backend" {
   name = "${var.project_name}-ec2-role"
   role = aws_iam_role.ec2_backend.name
