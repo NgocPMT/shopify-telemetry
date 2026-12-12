@@ -1,0 +1,44 @@
+name: Workers CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'workers/**'
+      - '.github/actions/workers-*/**'
+      - '.github/workflows/workers-ci.yml'
+  pull_request:
+    paths:
+      - 'workers/**'
+      - '.github/actions/workers-*/**'
+      - '.github/workflows/workers-ci.yml'
+
+concurrency:
+  group: workers-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-format:
+    name: Workers Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/workers-setup
+      - uses: ./.github/actions/workers-lint-format
+
+  unit-tests:
+    name: Workers Unit Tests
+    needs: lint-format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/workers-setup
+      - uses: ./.github/actions/workers-unit-tests
+
+  ci-succeeded:
+    name: CI Succeeded
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: All workers CI stages passed
+        run: echo "Workers CI pipeline completed successfully."
