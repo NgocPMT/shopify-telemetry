@@ -54,3 +54,17 @@ resource "aws_sqs_queue" "webhooks" {
     maxReceiveCount     = 3
   })
 }
+
+# --- Lambda Security Group ---
+
+resource "aws_security_group" "lambda_worker" {
+  name        = "${var.project_name}-lambda-sg"
+  description = "Security group for webhook worker Lambda"
+  vpc_id      = aws_vpc.main.id
+}
+
+resource "aws_vpc_security_group_egress_rule" "lambda_all" {
+  security_group_id = aws_security_group.lambda_worker.id
+  ip_protocol       = "-1"
+  cidr_ipv4         = "0.0.0.0/0"
+}
