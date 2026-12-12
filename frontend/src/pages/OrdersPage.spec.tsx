@@ -112,7 +112,9 @@ describe('OrdersPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Go to next page' }));
     expect(await screen.findByText('#1021')).toBeInTheDocument();
 
-    const statusSelect = screen.getByLabelText('Financial Status');
+    const statusSelect = screen.getByRole('combobox', {
+      name: 'Financial Status',
+    });
     fireEvent.mouseDown(statusSelect);
     const listbox = await screen.findByRole('listbox');
     fireEvent.click(within(listbox).getByRole('option', { name: 'REFUNDED' }));
@@ -124,7 +126,9 @@ describe('OrdersPage', () => {
       );
     });
 
-    fireEvent.mouseDown(screen.getByLabelText('Financial Status'));
+    fireEvent.mouseDown(
+      screen.getByRole('combobox', { name: 'Financial Status' }),
+    );
     const allListbox = await screen.findByRole('listbox');
     fireEvent.click(within(allListbox).getByRole('option', { name: 'All' }));
 
