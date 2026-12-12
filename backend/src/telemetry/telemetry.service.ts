@@ -23,6 +23,7 @@ const DEFAULT_CACHE_TTL_MS = 30000;
 interface OrderSummaryRow {
   order_count: number;
   cancelled_order_count: number;
+  refunded_order_count: number;
   gross_total_amount: string;
   paid_amount: string;
   refunded_amount: string;
@@ -165,6 +166,7 @@ export class TelemetryService {
           SELECT
             COUNT(*)::int AS order_count,
             COUNT(*) FILTER (WHERE cancelled_at IS NOT NULL)::int AS cancelled_order_count,
+            COUNT(*) FILTER (WHERE financial_status = 'REFUNDED')::int AS refunded_order_count,
             COALESCE(SUM(gross_total_amount), 0)::numeric(12,2)::text AS gross_total_amount,
             COALESCE(SUM(paid_amount), 0)::numeric(12,2)::text AS paid_amount,
             COALESCE(SUM(refunded_amount), 0)::numeric(12,2)::text AS refunded_amount,
@@ -201,6 +203,7 @@ export class TelemetryService {
         currency: orders?.currency ?? null,
         orderCount: orders?.order_count ?? 0,
         cancelledOrderCount: orders?.cancelled_order_count ?? 0,
+        refundedOrderCount: orders?.refunded_order_count ?? 0,
         grossTotalAmount: orders?.gross_total_amount ?? '0.00',
         paidAmount: orders?.paid_amount ?? '0.00',
         refundedAmount: orders?.refunded_amount ?? '0.00',

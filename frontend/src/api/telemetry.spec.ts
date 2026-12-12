@@ -21,6 +21,7 @@ describe('telemetry API client', () => {
       currency: 'USD',
       orderCount: 12,
       cancelledOrderCount: 1,
+      refundedOrderCount: 1,
       grossTotalAmount: '1500.00',
       paidAmount: '1400.00',
       refundedAmount: '100.00',

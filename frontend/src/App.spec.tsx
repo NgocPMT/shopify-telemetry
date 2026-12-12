@@ -22,6 +22,7 @@ function mockTelemetryFetch() {
             currency: 'USD',
             orderCount: 12,
             cancelledOrderCount: 0,
+            refundedOrderCount: 0,
             grossTotalAmount: '1200.00',
             paidAmount: '1200.00',
             refundedAmount: '0.00',
@@ -59,6 +60,21 @@ function mockTelemetryFetch() {
         ),
       );
     }
+    if (url.startsWith('/api/telemetry/orders')) {
+      return Promise.resolve(
+        new Response(
+          JSON.stringify({
+            limit: 20,
+            offset: 0,
+            financialStatus: null,
+            includeTest: true,
+            total: 0,
+            items: [],
+          }),
+          { status: 200 },
+        ),
+      );
+    }
     return Promise.resolve(new Response('{}', { status: 404 }));
   });
 }
@@ -89,6 +105,9 @@ describe('App routing', () => {
   it('renders the orders route at /orders', async () => {
     renderApp('/orders');
     expect(screen.getByRole('heading', { name: 'Orders' })).toBeInTheDocument();
+    expect(
+      await screen.findByText('No orders match the current filters.'),
+    ).toBeInTheDocument();
     expect(await screen.findByText('API: Online')).toBeInTheDocument();
   });
 

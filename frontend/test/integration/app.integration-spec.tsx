@@ -41,6 +41,7 @@ describe('App overview integration', () => {
                 currency: 'USD',
                 orderCount: days === 7 ? 15 : 84,
                 cancelledOrderCount: 1,
+                refundedOrderCount: 1,
                 grossTotalAmount: '4500.00',
                 paidAmount: '4300.00',
                 refundedAmount: '200.00',
@@ -109,17 +110,17 @@ describe('App overview integration', () => {
 
     await waitFor(() => {
       expect(screen.getByText('API: Online')).toBeInTheDocument();
-      expect(screen.getAllByText('$4,100.00').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('$1,100.00').length).toBeGreaterThan(0);
     });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: '7d' }));
+      fireEvent.click(screen.getByRole('button', { name: '30d' }));
     });
 
     await waitFor(() => {
-      expect(screen.getAllByText('$1,100.00').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('$4,100.00').length).toBeGreaterThan(0);
       expect(fetchMock).toHaveBeenCalledWith(
-        '/api/telemetry/summary?days=7&includeTest=true',
+        '/api/telemetry/summary?days=30&includeTest=true',
         expect.objectContaining({ signal: expect.any(AbortSignal) }),
       );
     });

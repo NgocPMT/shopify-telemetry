@@ -11,6 +11,7 @@ const SAMPLE_SUMMARY: TelemetrySummaryDto = {
   currency: 'USD',
   orderCount: 20,
   cancelledOrderCount: 1,
+  refundedOrderCount: 1,
   grossTotalAmount: '1000.00',
   paidAmount: '800.00',
   refundedAmount: '100.00',

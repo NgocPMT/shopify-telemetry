@@ -1,6 +1,6 @@
-import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import PaidOutlinedIcon from '@mui/icons-material/PaidOutlined';
+import ReplayOutlinedIcon from '@mui/icons-material/ReplayOutlined';
 import ShoppingBagOutlinedIcon from '@mui/icons-material/ShoppingBagOutlined';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
@@ -33,10 +33,10 @@ export function QuickStatsGrid({ summary, loading }: QuickStatsGridProps) {
           icon: <PaidOutlinedIcon />,
         },
         {
-          label: 'Cancelled Orders',
-          value: formatInteger(summary.cancelledOrderCount),
+          label: 'Refunded Orders',
+          value: formatInteger(summary.refundedOrderCount),
           bgcolor: '#3B358D',
-          icon: <CancelOutlinedIcon />,
+          icon: <ReplayOutlinedIcon />,
         },
         {
           label: 'Low-Stock Items',

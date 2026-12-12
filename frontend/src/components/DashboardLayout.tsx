@@ -13,13 +13,11 @@ import Chip from '@mui/material/Chip';
 import Collapse from '@mui/material/Collapse';
 import Divider from '@mui/material/Divider';
 import Drawer from '@mui/material/Drawer';
-import FormControlLabel from '@mui/material/FormControlLabel';
 import IconButton from '@mui/material/IconButton';
 import List from '@mui/material/List';
 import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
-import Switch from '@mui/material/Switch';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Toolbar from '@mui/material/Toolbar';
@@ -66,8 +64,7 @@ const NAV_ITEM_SX = {
 export function DashboardLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dashboardsOpen, setDashboardsOpen] = useState(true);
-  const [days, setDays] = useState<TelemetryDays>(30);
-  const [includeTest, setIncludeTest] = useState(true);
+  const [days, setDays] = useState<TelemetryDays>(7);
   const [refreshTick, setRefreshTick] = useState(0);
   const [apiStatus, setApiStatus] = useState<ApiStatus>('checking');
 
@@ -374,21 +371,6 @@ export function DashboardLayout() {
               <ToggleButton value={90}>90d</ToggleButton>
             </ToggleButtonGroup>
 
-            <FormControlLabel
-              control={
-                <Switch
-                  size="small"
-                  checked={includeTest}
-                  onChange={(_event, checked) => setIncludeTest(checked)}
-                />
-              }
-              label="Include Test Orders"
-              slotProps={{
-                typography: { variant: 'body2' },
-              }}
-              sx={{ mr: 0 }}
-            />
-
             <Divider
               orientation="vertical"
               flexItem
@@ -422,7 +404,7 @@ export function DashboardLayout() {
         </AppBar>
 
         <Box component="main" sx={{ flexGrow: 1, p: { xs: 2, md: 3 } }}>
-          <Outlet context={{ days, includeTest, refreshTick }} />
+          <Outlet context={{ days, refreshTick }} />
         </Box>
       </Box>
     </Box>

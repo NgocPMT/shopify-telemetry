@@ -27,6 +27,9 @@ export class TelemetrySummaryDto {
   @ApiProperty({ example: 1 })
   cancelledOrderCount!: number;
 
+  @ApiProperty({ example: 1 })
+  refundedOrderCount!: number;
+
   @ApiProperty({ example: '1450.00' })
   grossTotalAmount!: string;
 

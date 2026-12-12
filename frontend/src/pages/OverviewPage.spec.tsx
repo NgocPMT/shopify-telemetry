@@ -23,6 +23,7 @@ function mockOverviewEndpoints() {
             currency: 'USD',
             orderCount: 48,
             cancelledOrderCount: 2,
+            refundedOrderCount: 1,
             grossTotalAmount: '6200.00',
             paidAmount: '5900.00',
             refundedAmount: '150.00',
