@@ -14,12 +14,21 @@ from workers.webhook_worker.db import (
     mark_webhook_failed,
     mark_webhook_processed,
 )
+from workers.webhook_worker.processors import (
+    process_order_webhook,
+    process_refund_webhook,
+)
 from workers.webhook_worker.s3_loader import load_raw_payload
 
 logger = logging.getLogger(__name__)
 
 TopicProcessor = Callable[[Any, dict[str, Any], str], None]
-TOPIC_PROCESSORS: dict[str, TopicProcessor] = {}
+TOPIC_PROCESSORS: dict[str, TopicProcessor] = {
+    "orders/create": process_order_webhook,
+    "orders/updated": process_order_webhook,
+    "orders/cancelled": process_order_webhook,
+    "refunds/create": process_refund_webhook,
+}
 
 
 def _get_s3_client() -> Any:
