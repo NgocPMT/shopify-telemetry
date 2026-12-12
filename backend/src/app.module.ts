@@ -6,6 +6,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { HealthModule } from './health/health.module.js';
 import { SyncModule } from './sync/sync.module.js';
 import { TelemetryModule } from './telemetry/telemetry.module.js';
+import { WebhooksModule } from './webhooks/webhooks.module.js';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { TelemetryModule } from './telemetry/telemetry.module.js';
     HealthModule,
     SyncModule,
     TelemetryModule,
+    WebhooksModule,
   ],
   controllers: [],
   providers: [],
