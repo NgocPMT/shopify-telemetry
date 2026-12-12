@@ -256,9 +256,12 @@ describe('OrdersPage', () => {
         );
       }
       return Promise.resolve(
-        new Response(JSON.stringify({ message: 'Orders service unavailable' }), {
-          status: 500,
-        }),
+        new Response(
+          JSON.stringify({ message: 'Orders service unavailable' }),
+          {
+            status: 500,
+          },
+        ),
       );
     });
 

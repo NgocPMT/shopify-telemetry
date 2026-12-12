@@ -15,11 +15,11 @@ const COLUMNS: AppColumn<Row>[] = [
   { id: 'status', label: 'Status', width: '40%', render: (row) => row.status },
 ];
 
-const ROWS: Row[] = [
-  { id: '1', name: 'Order #1001', status: 'FULFILLED' },
-];
+const ROWS: Row[] = [{ id: '1', name: 'Order #1001', status: 'FULFILLED' }];
 
-function renderTable(props: Partial<React.ComponentProps<typeof AppTable<Row>>> = {}) {
+function renderTable(
+  props: Partial<React.ComponentProps<typeof AppTable<Row>>> = {},
+) {
   return render(
     <ThemeProvider theme={theme}>
       <AppTable

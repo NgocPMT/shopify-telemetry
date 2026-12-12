@@ -68,7 +68,12 @@ const ORDER_COLUMNS: AppColumn<TelemetryOrderItemDto>[] = [
         </Typography>
         {row.isTest && <Chip label="Test" size="small" variant="outlined" />}
         {row.cancelledAt && (
-          <Chip label="Cancelled" size="small" color="error" variant="outlined" />
+          <Chip
+            label="Cancelled"
+            size="small"
+            color="error"
+            variant="outlined"
+          />
         )}
       </Stack>
     ),

@@ -11,9 +11,7 @@ function FilterProbe({ label }: { label: string }) {
   return (
     <div>
       <h1>{label}</h1>
-      <span data-testid="filter-state">
-        {`${days}|${refreshTick}`}
-      </span>
+      <span data-testid="filter-state">{`${days}|${refreshTick}`}</span>
     </div>
   );
 }
