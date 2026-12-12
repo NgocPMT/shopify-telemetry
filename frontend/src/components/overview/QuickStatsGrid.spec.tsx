@@ -32,8 +32,8 @@ describe('QuickStatsGrid', () => {
     expect(screen.getByText('142')).toBeInTheDocument();
     expect(screen.getByText('Paid Amount')).toBeInTheDocument();
     expect(screen.getByText('$17,250.50')).toBeInTheDocument();
-    expect(screen.getByText('Cancelled Orders')).toBeInTheDocument();
-    expect(screen.getByText('4')).toBeInTheDocument();
+    expect(screen.getByText('Refunded Orders')).toBeInTheDocument();
+    expect(screen.getByText('$450.00')).toBeInTheDocument();
     expect(screen.getByText('Low-Stock Items')).toBeInTheDocument();
     expect(screen.getByText('7')).toBeInTheDocument();
   });
