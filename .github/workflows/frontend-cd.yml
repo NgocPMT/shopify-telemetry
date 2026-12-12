@@ -54,7 +54,7 @@ jobs:
     needs: prepare-artifact
     runs-on: ubuntu-latest
     environment:
-      name: production
+      name: frontend-production
       url: https://${{ vars.DOMAIN_NAME || 'emercard.id.vn' }}
     steps:
       - name: Checkout deploy script revision
@@ -76,7 +76,7 @@ jobs:
         run: |
           for var_name in AWS_REGION S3_BUCKET CLOUDFRONT_DIST_ID; do
             if [ -z "${!var_name:-}" ]; then
-              echo "Error: GitHub Environment variable '$var_name' must be set in the 'production' environment." >&2
+              echo "Error: GitHub Environment variable '$var_name' must be set in the 'frontend-production' environment." >&2
               exit 1
             fi
           done
